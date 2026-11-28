@@ -12,7 +12,7 @@ Chrome Extension → HTTP API → vibe-annotations-server (port 3846) → MCP �
 
 - `content/modules/` — IIFE modules loaded via manifest.json in order. Use `var` for cross-file globals.
 - `content/content.js` — Orchestrator, initializes all modules.
-- `background/background.js` — Service worker: storage CRUD, API sync, badge management.
+- `background/background.js` — Service worker: storage CRUD, API sync, badge management. Content-script injection/registration specs live in `lib/background/content-scripts.js`: `content.js` and the MAIN-world `bridge.js` always run in the same frames (all frames).
 - `../server/` — NPM package for the MCP server (separate install, `npm i -g vibe-annotations-server`). Lives at `packages/server/` in the monorepo root.
 
 ### Content script module load order (matters!)
