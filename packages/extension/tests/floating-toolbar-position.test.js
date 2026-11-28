@@ -51,6 +51,19 @@ class MockElement {
     };
   }
 
+  setAttribute(name, value) {
+    this._attributes = this._attributes || {};
+    this._attributes[name] = String(value);
+  }
+
+  getAttribute(name) {
+    return this._attributes && name in this._attributes ? this._attributes[name] : null;
+  }
+
+  removeAttribute(name) {
+    if (this._attributes) delete this._attributes[name];
+  }
+
   closest(sel) {
     if (sel.startsWith('.')) {
       const cls = sel.slice(1);
