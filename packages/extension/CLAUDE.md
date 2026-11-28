@@ -34,6 +34,7 @@ bridge-handler → content.js
 | `toolbar-docs.js` | ~420 | Documentation/guide templates for settings dropdown |
 | `badge-manager.js` | ~450 | Pin rendering, DOM observer, style injection |
 | `element-context.js` | ~940 | Selector generation (8-tier fallback), source mapping |
+| `react-debug-stack.js` | ~630 | React 19.1+ source file/line from `fiber._debugStack` + source maps (used by the MAIN-world bridge) |
 | `api-bridge.js` | ~300 | All chrome.runtime.sendMessage + chrome.storage calls |
 
 ### Storage
