@@ -3,6 +3,8 @@
 // browser-automation tools. Communicates with the content-script (ISOLATED) world via
 // CustomEvents handled in lib/content/bridge-handler.js.
 
+import { createModuleVersionTracker, readDebugStackSource } from '../lib/content/react-debug-stack.js';
+
 export default defineContentScript({
   matches: [
     'http://localhost/*',
@@ -23,6 +25,34 @@ export default defineContentScript({
   runAt: 'document_start',
   main() {
     if (window.__vibeAnnotations) return;
+
+    // Captured when the bridge starts: at document_start for the manifest and
+    // registered scripts (before page code can wrap fetch); later when injected
+    // on demand, where a page wrapper may already be in place.
+    const nativeFetch = window.fetch;
+    // Script versions, to tell whether a fiber's stack still describes the code
+    // being served (see react-debug-stack.js): Vite ?t= versions, and the size
+    // of each script as the page first loaded it. Only script loads are kept.
+    const moduleVersions = createModuleVersionTracker();
+    const firstLoadSize = new Map();
+    const isScriptEntry = (e) => e.initiatorType === 'script' || /\.(?:m?js|tsx?|jsx)(?:[?#]|$)/.test(e.name);
+    const recordResources = (entries) => {
+      const scripts = entries.filter((e) => e.initiatorType !== 'fetch' && isScriptEntry(e));
+      moduleVersions.add(scripts);
+      for (const e of scripts) {
+        if (firstLoadSize.size >= 5000) break;
+        if (e.decodedBodySize > 0 && !firstLoadSize.has(e.name)) firstLoadSize.set(e.name, e.decodedBodySize);
+      }
+    };
+    // Injected after page load (action click) with a full 250-entry timeline:
+    // loads past the buffer are unknown, so no line can be shown to be current.
+    let historyComplete = document.readyState === 'loading';
+    try {
+      const seen = performance.getEntriesByType('resource');
+      historyComplete = historyComplete || seen.length < 250;
+      recordResources(seen);
+      new PerformanceObserver((list) => recordResources(list.getEntries())).observe({ type: 'resource' });
+    } catch { historyComplete = false; }
 
     const TIMEOUT = 5000;
     let reqId = 0;
@@ -147,18 +177,28 @@ export default defineContentScript({
       const { id, method, args } = e.detail || {};
       if (!id || !method) return;
 
+      const respond = (detail) => {
+        document.dispatchEvent(new CustomEvent('vibe-bridge:main-response', { detail: { id, ...detail } }));
+      };
+      const errMsg = (err) => (err && err.message ? err.message : String(err));
+
       let result = null;
-      let error = null;
       try {
+        // Synchronous: find the probed node and read its fiber now, the
+        // isolated world removes the probe attribute once it has a reply.
         if (method === 'readSource') result = readSourceInfo(args || {});
         else throw new Error('Unknown main-world method: ' + method);
       } catch (err) {
-        error = err && err.message ? err.message : String(err);
+        respond({ error: errMsg(err) });
+        return;
       }
 
-      document.dispatchEvent(new CustomEvent('vibe-bridge:main-response', {
-        detail: error ? { id, error } : { id, result },
-      }));
+      // React 19.1+ resolves its source map asynchronously.
+      if (result && typeof result.then === 'function') {
+        result.then((r) => respond({ result: r }), (err) => respond({ error: errMsg(err) }));
+      } else {
+        respond({ result });
+      }
     });
 
     function readSourceInfo({ marker }) {
@@ -239,7 +279,26 @@ export default defineContentScript({
         };
       }
 
-      // No _debugSource (React 19, or dev transform stripped) → identity only, never a path.
+      // React 19.1+: no _debugSource, but each fiber carries `_debugStack`.
+      // The frame is read now; the source-map lookup answers within ~1 s.
+      if (startFiber && startFiber._debugStack) {
+        const vite = viteClient();
+        return readDebugStackSource(startFiber, identity, {
+          fetchImpl: (url, init) => nativeFetch.call(window, url, init),
+          origin: location.origin,
+          base: vite ? vite.base : '/',
+          // Vite serves one module per URL and re-imports updates as ?t=
+          // versions: those tell staleness for HMR updates; `vite` also
+          // compares the served text (without ?t= values) for edits that
+          // HMR did not deliver.
+          vite: !!vite,
+          isStale: (url) => !historyComplete || moduleVersions.isStale(url),
+          loadedSize: (url) => firstLoadSize.get(url),
+          timeoutMs: 1000,
+        });
+      }
+
+      // No _debugSource and no _debugStack → identity only, never a path.
       if (identity.name) {
         return {
           filePath: null,
@@ -251,6 +310,13 @@ export default defineContentScript({
       }
 
       return null;
+    }
+
+    // Vite dev server, from its injected client script: { base } or null.
+    function viteClient() {
+      const s = document.querySelector('script[type="module"][src*="/@vite/client"]');
+      if (!s) return null;
+      try { return { base: new URL(s.src).pathname.replace(/@vite\/client$/, '') || '/' }; } catch { return { base: '/' }; }
     }
 
     // Raw component name for a fiber, or null if it isn't a component
