@@ -20,6 +20,9 @@ export default defineContentScript({
     'file:///*',
   ],
   world: 'MAIN',
+  // Same frames as the content script: each frame's isolated script reads
+  // framework source info through the bridge of its own document (#66).
+  allFrames: true,
   runAt: 'document_start',
   main() {
     if (window.__vibeAnnotations) return;
