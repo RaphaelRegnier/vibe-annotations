@@ -85,4 +85,4 @@ Claude Code users get the mod (`packages/claude-mod`) instead of watch mode: `cl
 
 ## Testing
 
-Load unpacked in Chrome, navigate to any localhost page. No automated tests — all manual.
+Unit tests (node:test, no dependencies): `node --test packages/extension/tests/*.test.js`. Everything else is manual: load unpacked in Chrome, navigate to any localhost page.
