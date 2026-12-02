@@ -279,6 +279,36 @@ function isServerOutdated(version) {
     } catch { /* ignore */ }
   }
 
+  async function getMinimalUi() {
+    try {
+      const r = await chrome.storage.local.get(['vibeMinimalUi']);
+      return !!r.vibeMinimalUi;
+    } catch {
+      return false;
+    }
+  }
+
+  async function saveMinimalUi(enabled) {
+    try {
+      await chrome.storage.local.set({ vibeMinimalUi: enabled });
+    } catch { /* ignore */ }
+  }
+
+  async function getGhostOnAnnotate() {
+    try {
+      const r = await chrome.storage.local.get(['vibeGhostOnAnnotate']);
+      return !!r.vibeGhostOnAnnotate;
+    } catch {
+      return false;
+    }
+  }
+
+  async function saveGhostOnAnnotate(enabled) {
+    try {
+      await chrome.storage.local.set({ vibeGhostOnAnnotate: enabled });
+    } catch { /* ignore */ }
+  }
+
   async function getBadgeColor() {
     try {
       const r = await chrome.storage.local.get(['vibeBadgeColor']);
@@ -455,6 +485,10 @@ const VibeAPI = {
   saveToolbarCollapsed,
   getClearOnCopy,
   saveClearOnCopy,
+  getMinimalUi,
+  saveMinimalUi,
+  getGhostOnAnnotate,
+  saveGhostOnAnnotate,
   getBadgeColor,
   saveBadgeColor,
   getOverlayHidden,

@@ -44,6 +44,9 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
   let shortcutHint = defaultShortcutHint;
   let customShortcut = null;
   let copyAllShortcut = null;
+  let mcpPanelFromStatus = false; // settings dropdown currently shows the MCP panel opened via the status button
+  let minimalUi = false; // icon-only toolbar, no logo, MCP status moved into settings
+  let ghostOnAnnotate = false; // minimal UI only: toolbar fully invisible while annotating
 
   const ICONS = {
     annotate: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>',
@@ -77,6 +80,7 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
     globe: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>',
     robot: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg>',
     book: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
+    ghost: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10h.01"/><path d="M15 10h.01"/><path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></svg>',
     layers: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12.75l8.6 3.9a2 2 0 0 0 1.65 0l8.58-3.9"/><path d="M2 17.25l8.6 3.9a2 2 0 0 0 1.65 0l8.58-3.9"/></svg>',
     send: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z"/><path d="M6 12h16"/></svg>',
     eye: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>'
@@ -93,6 +97,8 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
     customShortcut = await VibeAPI.getCustomShortcut();
     if (customShortcut) shortcutHint = formatShortcut(customShortcut);
     copyAllShortcut = await VibeAPI.getCopyAllShortcut();
+    minimalUi = await VibeAPI.getMinimalUi();
+    ghostOnAnnotate = await VibeAPI.getGhostOnAnnotate();
     await refreshServerStatus();
 
     buildToolbar(root);
@@ -178,7 +184,7 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
     const logoUrl = chrome.runtime.getURL('assets/icons/icon-hq.png');
 
     toolbarEl = document.createElement('div');
-    toolbarEl.className = 'vibe-toolbar';
+    toolbarEl.className = 'vibe-toolbar' + (minimalUi ? ' vibe-minimal' : '') + (ghostOnAnnotate ? ' vibe-ghost' : '');
 
     toolbarEl.innerHTML = `
       <img class="vibe-toolbar-logo" src="${logoUrl}" />
@@ -333,16 +339,26 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
         VibeEvents.emit('watch:changed', { active: false });
         return;
       }
+      // Toggle: a second click closes the MCP panel it opened
+      if (settingsDropdown && mcpPanelFromStatus) {
+        closeSettings();
+        return;
+      }
       closeViewAll();
       closeSettings();
       openSettings();
-      // Navigate into Documentation, then MCP setup
+      mcpPanelFromStatus = true;
+      openMcpDocs();
+    });
+  }
+
+  // Navigate the open settings dropdown into Documentation, then MCP setup
+  function openMcpDocs() {
+    requestAnimationFrame(() => {
+      showDocumentation();
       requestAnimationFrame(() => {
-        showDocumentation();
-        requestAnimationFrame(() => {
-          const mcpBtn = settingsDropdown?.querySelector('.vibe-mcp-server-btn');
-          if (mcpBtn) mcpBtn.click();
-        });
+        const mcpBtn = settingsDropdown?.querySelector('.vibe-mcp-server-btn');
+        if (mcpBtn) mcpBtn.click();
       });
     });
   }
@@ -713,6 +729,16 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
           <span>Documentation</span>
           <span style="margin-left:auto;color:var(--v-text-secondary);">${ICONS.chevronRight}</span>
         </button>
+        ${minimalUi ? `
+        <button class="vibe-settings-link vibe-mcp-status-btn" type="button">
+          ${ICONS.server}
+          <span>MCP Server</span>
+          <span style="margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--v-text-secondary);font-size:12px;">
+            <span style="width:7px;height:7px;border-radius:50%;background:${statusColor};"></span>
+            ${statusLabel}
+            ${ICONS.chevronRight}
+          </span>
+        </button>` : ''}
         <div class="vibe-settings-separator"></div>
         <div class="vibe-settings-item">
           <div class="vibe-settings-item-left">
@@ -754,6 +780,27 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
           </div>
           <button class="vibe-shortcut-btn vibe-copy-all-shortcut-btn" type="button">${escapeHTML(copyAllShortcut ? formatShortcut(copyAllShortcut) : 'Not set')}</button>
         </div>
+        <div class="vibe-settings-item">
+          <div class="vibe-settings-item-left">
+            ${ICONS.layers}
+            <div>
+              <span>Minimal UI</span>
+              <div style="font-size:11px;color:var(--v-text-secondary);margin-top:1px;">Icons only, MCP status in settings</div>
+            </div>
+          </div>
+          <button class="vibe-toggle vibe-minimal-ui-toggle ${minimalUi ? 'on' : ''}" type="button"></button>
+        </div>
+        ${minimalUi ? `
+        <div class="vibe-settings-item">
+          <div class="vibe-settings-item-left">
+            ${ICONS.ghost}
+            <div>
+              <span>Ghost when annotate</span>
+              <div style="font-size:11px;color:var(--v-text-secondary);margin-top:1px;">Hide toolbar while annotating</div>
+            </div>
+          </div>
+          <button class="vibe-toggle vibe-ghost-on-annotate-toggle ${ghostOnAnnotate ? 'on' : ''}" type="button"></button>
+        </div>` : ''}
         <div class="vibe-settings-separator"></div>
         <button class="vibe-settings-link vibe-import-btn" type="button">
           ${ICONS.download}
@@ -862,6 +909,29 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
       });
     });
 
+    // Minimal UI toggle: reopen settings so the MCP Server row appears/disappears
+    settingsDropdown.querySelector('.vibe-minimal-ui-toggle').addEventListener('click', async () => {
+      minimalUi = !minimalUi;
+      toolbarEl.classList.toggle('vibe-minimal', minimalUi);
+      updateUI();
+      await VibeAPI.saveMinimalUi(minimalUi);
+      closeSettings();
+      openSettings();
+    });
+
+    // Ghost on annotate (minimal UI only)
+    settingsDropdown.querySelector('.vibe-ghost-on-annotate-toggle')?.addEventListener('click', async (e) => {
+      ghostOnAnnotate = !ghostOnAnnotate;
+      e.currentTarget.classList.toggle('on', ghostOnAnnotate);
+      toolbarEl.classList.toggle('vibe-ghost', ghostOnAnnotate);
+      await VibeAPI.saveGhostOnAnnotate(ghostOnAnnotate);
+    });
+
+    // MCP Server status (minimal UI only)
+    settingsDropdown.querySelector('.vibe-mcp-status-btn')?.addEventListener('click', () => {
+      openMcpDocs();
+    });
+
     // Documentation
     settingsDropdown.querySelector('.vibe-get-started-btn').addEventListener('click', () => {
       showDocumentation();
@@ -894,6 +964,7 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
   }
 
   function closeSettings() {
+    mcpPanelFromStatus = false;
     if (activeRecordingCleanup) { activeRecordingCleanup(); activeRecordingCleanup = null; }
     if (settingsDropdown) {
       settingsDropdown.remove();
@@ -919,7 +990,10 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
     const defaultEl = toolbarEl.querySelector('.vibe-toolbar-default');
     const annotatingEl = toolbarEl.querySelector('.vibe-toolbar-annotating');
 
-    if (isAnnotating && !wasAnnotating && middleEl && defaultEl && annotatingEl) {
+    if (minimalUi && ghostOnAnnotate && isAnnotating !== wasAnnotating) {
+      // Ghost mode: no width morph, the CSS vanish animation runs off the class
+      toolbarEl.classList.toggle('annotating', isAnnotating);
+    } else if (isAnnotating && !wasAnnotating && middleEl && defaultEl && annotatingEl) {
       // Measure current width, then target width
       const startWidth = middleEl.offsetWidth;
       annotatingEl.style.position = 'relative';
@@ -1025,6 +1099,8 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
     // --- Status indicator (icon-only, label in tooltip) ---
     const statusEl = toolbarEl.querySelector('.vibe-tb-status');
     if (statusEl) {
+      // Minimal UI: MCP status lives in settings; keep the button only while watching (click stops it)
+      statusEl.style.display = minimalUi && !watcherActive ? 'none' : '';
       if (watcherActive) {
         statusEl.innerHTML = ICONS.eye;
         statusEl.style.color = 'var(--v-status-watching)';
