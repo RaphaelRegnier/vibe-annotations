@@ -1,7 +1,7 @@
 import * as p from '@clack/prompts';
 import chalk from 'chalk';
 import { checkEnvironment } from './environment.js';
-import { installServer, startServer } from './server.js';
+import { installServer, latestPublishedVersion, restartServer, startServer } from './server.js';
 import { AGENTS, findAgent, detectAll, applyAgent, removeAgent } from './agents/index.js';
 import { runExtensionStep, CWS_URL } from './extension.js';
 import { canInstallClaudeMod, installClaudeMod, MOD_INSTALL_COMMAND } from './claude-mod.js';
@@ -108,52 +108,92 @@ function isOlderVersion(a, b) {
   return false;
 }
 
+// What the server step has to do. Versions are null when unknown or absent.
+// A server that isn't installed is always installed at the latest version, so
+// an older one that is still running then needs a restart.
+export function planServerStep({ installed, running, latest }) {
+  const install = !installed;
+  const update = !!installed && !!latest && isOlderVersion(installed, latest);
+  const target = install || update ? latest : installed;
+  return {
+    install,
+    update,
+    start: !running,
+    restart: !!running && !!target && isOlderVersion(running, target),
+  };
+}
+
 async function runServerStep({ env, interactive }) {
   p.log.step('Step 1/3 — Annotation server');
 
-  if (env.serverInstalled.installed && env.portState.state === 'ours') {
-    const running = env.portState.version;
-    const installed = env.serverInstalled.version;
-    p.log.success(`vibe-annotations-server@${running || installed} already running on http://127.0.0.1:3846`);
-    // A freshly-installed newer server won't take effect until the old process
-    // restarts — surface that instead of leaving the stale one running silently.
-    if (running && installed && isOlderVersion(running, installed)) {
-      p.log.warn(`v${installed} is installed but v${running} is still running. Restart the server (stop the running process, then \`vibe-annotations-server start\`) to pick up the update.`);
-    }
-    return { status: 'already-running', version: running };
+  const installed = env.serverInstalled.installed ? env.serverInstalled.version : null;
+  const running = env.portState.state === 'ours' ? env.portState.version : null;
+  const latest = await withSpinner('Checking for updates', 'Checked for updates', () => latestPublishedVersion());
+  let plan = planServerStep({ installed, running, latest });
+
+  if (plan.update && interactive) {
+    const answer = await p.confirm({
+      message: `Update vibe-annotations-server from v${installed} to v${latest}?`,
+      initialValue: true,
+    });
+    // Declined: carry on as if the installed version were the latest one.
+    if (p.isCancel(answer) || !answer) plan = planServerStep({ installed, running, latest: installed });
   }
 
-  if (!env.serverInstalled.installed) {
+  if (plan.install || plan.update) {
+    // checkEnvironment only finds npm's global packages, so an update goes
+    // through npm too: another manager would add a second copy.
+    const mgr = plan.update ? 'npm' : env.pkgMgr || 'npm';
     const result = await withSpinner(
-      `Installing vibe-annotations-server (${env.pkgMgr || 'npm'})`,
-      'Server installed',
-      () => installServer(env.pkgMgr),
+      plan.update ? `Updating vibe-annotations-server to v${latest}` : `Installing vibe-annotations-server (${mgr})`,
+      plan.update ? 'Update finished' : 'Install finished',
+      () => installServer(mgr),
     );
     if (!result.ok) {
-      if (result.permDenied) {
-        p.log.error(
-          'Install failed: permission denied on global install.\n' +
-          '  Try running with sudo, or fix your npm prefix:\n' +
-          '  https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally',
-        );
-      } else {
-        p.log.error(`Install failed:\n${result.stderr?.trim() || '(no stderr)'}`);
-      }
-      return { status: 'install-failed' };
+      reportInstallFailure(result, plan.update ? 'Update' : 'Install');
+      if (plan.install) return { status: 'install-failed' };
+      // The installed version still works: keep it.
+      plan = planServerStep({ installed, running, latest: installed });
     }
   }
 
-  if (env.portState.state === 'ours') {
-    p.log.success('Server already running');
-    return { status: 'already-running' };
+  if (plan.start) {
+    const start = await withSpinner('Starting server', 'Start finished', () => startServer());
+    if (!start.ok) {
+      p.log.error(`Failed to start server (${start.reason}). Logs: ${start.logFile || 'n/a'}`);
+      return { status: 'start-failed' };
+    }
+    return { status: 'started', pid: start.pid };
   }
 
-  const start = await withSpinner('Starting server', 'Server running', () => startServer());
-  if (!start.ok) {
-    p.log.error(`Failed to start server (${start.reason}). Logs: ${start.logFile || 'n/a'}`);
-    return { status: 'start-failed' };
+  if (plan.restart) {
+    const restart = await withSpinner(`Restarting server (v${running} is running)`, 'Restart finished', () => restartServer());
+    if (!restart.ok || isOlderVersion(restart.version, plan.update || plan.install ? latest : installed)) {
+      p.log.warn(
+        `v${running} is still running, so the update is not active yet.\n` +
+        '  Stop that server (Ctrl+C where you started it), then run:\n' +
+        '    vibe-annotations-server start',
+      );
+      return { status: 'restart-failed', version: running };
+    }
+    p.log.success(`Server restarted: v${running} → v${restart.version}`);
+    return { status: 'restarted', version: restart.version };
   }
-  return { status: 'started', pid: start.pid };
+
+  p.log.success(`vibe-annotations-server@${running} already running on http://127.0.0.1:3846`);
+  return { status: 'already-running', version: running };
+}
+
+function reportInstallFailure(result, what) {
+  if (result.permDenied) {
+    p.log.error(
+      `${what} failed: permission denied on global install.\n` +
+      '  Try running with sudo, or fix your npm prefix:\n' +
+      '  https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally',
+    );
+  } else {
+    p.log.error(`${what} failed:\n${result.stderr?.trim() || '(no stderr)'}`);
+  }
 }
 
 async function runAgentStep({ interactive, scope, cwd, preselected }) {
@@ -337,7 +377,7 @@ function renderSummary({ serverOutcome, agentResults, modResult, extensionResult
 
   p.log.success(lines.join('\n'));
 
-  const serverRunning = serverOutcome.status === 'started' || serverOutcome.status === 'already-running';
+  const serverRunning = ['started', 'restarted', 'already-running', 'restart-failed'].includes(serverOutcome.status);
   const serverBlock = serverRunning
     ? '\n\n  The server runs in the background on :3846. Manage it with:\n' +
       '    vibe-annotations-server status    health check\n' +
@@ -365,6 +405,8 @@ function serverStatusLine(outcome) {
   switch (outcome.status) {
     case 'already-running': return 'running in background on http://127.0.0.1:3846';
     case 'started': return `started in background on http://127.0.0.1:3846 (pid ${outcome.pid})`;
+    case 'restarted': return `updated to v${outcome.version}, running in background on http://127.0.0.1:3846`;
+    case 'restart-failed': return `v${outcome.version} still running — stop it and start the new one`;
     case 'install-failed': return 'install failed';
     case 'start-failed': return 'start failed';
     case 'skipped': return 'skipped (--skip-server)';

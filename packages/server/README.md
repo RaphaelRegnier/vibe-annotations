@@ -10,6 +10,12 @@ npx vibe-annotations-server init
 
 Interactive wizard — installs the global package, starts the server on port 3846, configures your AI coding agent (Claude Code, Cursor, Windsurf, Codex, OpenClaw, VS Code), and links the Chrome extension. Supports these flags: `--agent <name>` (repeatable), `--non-interactive`, `--project` (use project scope instead of user), `--skip-server`, `--skip-extension`, `--reset`.
 
+Already installed? Run it with `@latest` to update the server and restart it:
+
+```bash
+npx vibe-annotations-server@latest init
+```
+
 ## Manual installation
 
 ```bash
