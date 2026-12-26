@@ -45,7 +45,12 @@ const extForMime = (mime) => EXT_BY_MIME[mime] || 'bin';
 const attachmentFileFor = (annotationId, att) =>
   path.join(ATTACH_DIR, `${annotationId}__${att.id}.${extForMime(att.mime)}`);
 
-class LocalAnnotationsServer {
+function commentPreview(comment) {
+  if (typeof comment !== 'string') return '';
+  return comment.length > 100 ? comment.slice(0, 100) + '...' : comment;
+}
+
+export class LocalAnnotationsServer {
   constructor() {
     this.app = express();
     this.loggedProtocolRewrites = new Set();
@@ -1755,11 +1760,27 @@ figcaption{padding:4px 8px;font-size:11px;color:#6b7280;background:#fafafa}
    * @returns {Array} Filtered annotations
    */
   filterByUrlPattern(annotations, url) {
-    if (url.includes('*') || url.endsWith('/')) {
-      const baseUrl = url.replace('*', '').replace(/\/$/, '');
-      return annotations.filter(a => a.url.startsWith(baseUrl));
+    if (!url.includes('*') && !url.endsWith('/')) {
+      return annotations.filter(a => a.url === url);
     }
-    return annotations.filter(a => a.url === url);
+
+    // Keep the path separator in /app/* and never match a partial host or port.
+    const prefix = url.replace(/\*$/, '');
+    if (prefix.includes('*')) return [];
+    let base;
+    try {
+      base = new URL(prefix);
+    } catch {
+      return [];
+    }
+    return annotations.filter(a => {
+      try {
+        const page = new URL(a.url);
+        return page.origin === base.origin && page.href.startsWith(base.href);
+      } catch {
+        return false;
+      }
+    });
   }
 
   async watchAnnotations(args) {
@@ -1992,7 +2013,7 @@ figcaption{padding:4px 8px;font-size:11px;color:#6b7280;background:#fafafa}
         }
         acc[url].push({
           id: annotation.id,
-          comment: annotation.comment.substring(0, 100) + (annotation.comment.length > 100 ? '...' : ''),
+          comment: commentPreview(annotation.comment),
           created_at: annotation.created_at
         });
         return acc;
@@ -2025,7 +2046,7 @@ figcaption{padding:4px 8px;font-size:11px;color:#6b7280;background:#fafafa}
     const deletedInfo = matchingAnnotations.map(a => ({
       id: a.id,
       url: a.url,
-      comment: a.comment.substring(0, 100) + (a.comment.length > 100 ? '...' : '')
+      comment: commentPreview(a.comment)
     }));
 
     return {
@@ -2329,4 +2350,6 @@ async function main() {
   }
 }
 
-main().catch(console.error);
+if (import.meta.main ?? (process.argv[1] && path.resolve(process.argv[1]) === __filename)) {
+  main().catch(console.error);
+}
