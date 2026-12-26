@@ -32,6 +32,7 @@ bridge-handler → content.js
 | `annotation-popover.js` | ~680 | Core popover show/dismiss/position, save/delete handlers |
 | `floating-toolbar.js` | ~1370 | Toolbar UI, settings, view-all panel, clipboard, import/export, polling |
 | `toolbar-docs.js` | ~420 | Documentation/guide templates for settings dropdown |
+| `source-path.js` | ~100 | `normalizeSourcePath`: framework-reported path → project-relative path |
 | `badge-manager.js` | ~450 | Pin rendering, DOM observer, style injection |
 | `element-context.js` | ~940 | Selector generation (8-tier fallback), source mapping |
 | `api-bridge.js` | ~300 | All chrome.runtime.sendMessage + chrome.storage calls |

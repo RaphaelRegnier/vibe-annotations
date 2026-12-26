@@ -4,6 +4,7 @@
 
 import VibeShadowDOMUtils from './shadow-dom-utils.js';
 import { vibeLocationPath } from './event-bus.js';
+import { normalizeSourcePath } from './source-path.js';
 
 
   // --- Main entry point ---
@@ -489,37 +490,6 @@ import { vibeLocationPath } from './event-bus.js';
       depth++;
     }
     return null;
-  }
-
-  function normalizeSourcePath(fp) {
-    let n = fp
-      .replace(/^\[project\]\//, '')
-      .replace(/^\[turbopack\]\//, '')
-      .replace(/^\[next\]\//, '')
-      .replace(/^.*\/(app\/.*?)$/, '$1')
-      .replace(/^.*\/src\//, 'src/')
-      .replace(/^.*\/components\//, 'components/')
-      .replace(/^.*\/pages\//, 'pages/')
-      .replace(/^.*\/app\/views\//, 'app/views/')
-      .replace(/^.*\/app\/assets\//, 'app/assets/')
-      .replace(/^.*\/app\/controllers\//, 'app/controllers/')
-      .replace(/^.*\/app\/models\//, 'app/models/')
-      .replace(/^.*\/app\/helpers\//, 'app/helpers/')
-      .replace(/^.*\/templates\//, 'templates/')
-      .replace(/^.*\/static\//, 'static/')
-      .replace(/^.*\/public\//, 'public/')
-      .replace(/^.*\/assets\//, 'assets/')
-      .replace(/^.*\/js\//, 'js/')
-      .replace(/^.*\/css\//, 'css/')
-      .replace(/^.*\/scss\//, 'scss/')
-      .replace(/^.*\/styles\//, 'styles/')
-      .replace(/\?.*$/, '')
-      .replace(/#.*$/, '');
-
-    if (!n.startsWith('app/') && n.includes('/app/')) {
-      n = 'app/' + n.split('/app/')[1];
-    }
-    return n;
   }
 
   function getProjectAreaFromURL() {
