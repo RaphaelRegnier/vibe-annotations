@@ -1078,6 +1078,8 @@ export const VIBE_STYLES = `
   animation: vibe-update-banner-in 0.28s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
+.vibe-update-banner.above { top: auto; bottom: calc(100% + 8px); }
+
 .vibe-update-banner.vibe-update-banner-out {
   animation: vibe-update-banner-out 0.18s ease both;
 }

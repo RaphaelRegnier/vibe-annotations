@@ -1,6 +1,8 @@
 // Wraps all chrome.runtime.sendMessage and chrome.storage calls
 // Single interface for data operations used by all modules
 
+import { isOlderVersion, serverUpdateFor } from '../server-update.js';
+
 const SERVER_URL = 'http://127.0.0.1:3846';
 let statusCache = null;
 let statusCacheTime = 0;
@@ -14,13 +16,7 @@ const MIN_SERVER_VERSION = '0.5.0';
 
 function isServerOutdated(version) {
   if (!version) return false; // unknown → don't nag
-  const a = String(version).split('.').map(Number);
-  const b = MIN_SERVER_VERSION.split('.').map(Number);
-  for (let i = 0; i < 3; i++) {
-    if ((a[i] || 0) < (b[i] || 0)) return true;
-    if ((a[i] || 0) > (b[i] || 0)) return false;
-  }
-  return false;
+  return isOlderVersion(version, MIN_SERVER_VERSION);
 }
 
   function isFileProtocol() {
@@ -46,6 +42,7 @@ function isServerOutdated(version) {
 
     const status = await _checkViaBg(fresh);
     status.outdated = !!(status.connected && isServerOutdated(status.version));
+    status.update = status.connected ? serverUpdateFor(status.version, status.latest) : null;
     statusCache = status;
     statusCacheTime = now;
     return status;
@@ -55,7 +52,7 @@ function isServerOutdated(version) {
     try {
       const r = await chrome.runtime.sendMessage({ action: 'checkMCPStatus', fresh });
       const s = r && r.success && r.status;
-      return { connected: !!(s && s.connected), version: s ? s.server_version : null };
+      return { connected: !!(s && s.connected), version: s ? s.server_version : null, latest: s ? s.server_latest : null };
     } catch {
       return { connected: false, version: null };
     }
@@ -231,6 +228,22 @@ function isServerOutdated(version) {
     _screenshotEnabledCache = enabled;
     try {
       await chrome.storage.local.set({ screenshotEnabled: enabled });
+    } catch { /* ignore */ }
+  }
+
+  // Id of the server update notice the user dismissed (see server-update.js).
+  async function getDismissedServerUpdate() {
+    try {
+      const r = await chrome.storage.local.get(['serverUpdateDismissed']);
+      return r.serverUpdateDismissed || null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function saveDismissedServerUpdate(id) {
+    try {
+      await chrome.storage.local.set({ serverUpdateDismissed: id });
     } catch { /* ignore */ }
   }
 
@@ -434,6 +447,8 @@ const VibeAPI = {
   isScreenshotEnabled,
   saveScreenshotEnabled,
   requestScreenshotPermission,
+  getDismissedServerUpdate,
+  saveDismissedServerUpdate,
   getToolbarPosition,
   saveToolbarPosition,
   getToolbarCollapsed,
