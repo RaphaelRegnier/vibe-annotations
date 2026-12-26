@@ -37,12 +37,25 @@ function init() {
   document.body.appendChild(hostEl);
 
   // Contain composed events at shadow boundary — prevents frameworks
-  // from interpreting shadow DOM interactions as "outside clicks"
-  for (const type of ['pointerdown', 'mousedown', 'click', 'focusin', 'focusout']) {
+  // from interpreting shadow DOM interactions as "outside clicks", and the
+  // page's keyboard shortcuts from reacting to (or blocking) typing in Vibe UI
+  for (const type of ['pointerdown', 'mousedown', 'click', 'focusin', 'focusout', 'keydown', 'keypress', 'keyup']) {
     hostEl.addEventListener(type, (e) => e.stopPropagation());
   }
 
   return shadowRoot;
+}
+
+// Keys pressed in Vibe UI stop at the host, so a handler that should run for them
+// as well as for keys pressed on the page listens on both.
+function addKeydownListener(handler) {
+  hostEl?.addEventListener('keydown', handler);
+  document.addEventListener('keydown', handler);
+}
+
+function removeKeydownListener(handler) {
+  hostEl?.removeEventListener('keydown', handler);
+  document.removeEventListener('keydown', handler);
 }
 
 function getRoot() {
@@ -80,5 +93,8 @@ function toggle() {
   if (isVisible()) { hide(); } else { show(); }
 }
 
-const VibeShadowHost = { init, getRoot, getHost, destroy, hide, show, isVisible, toggle };
+const VibeShadowHost = {
+  init, getRoot, getHost, destroy, hide, show, isVisible, toggle,
+  addKeydownListener, removeKeydownListener,
+};
 export default VibeShadowHost;

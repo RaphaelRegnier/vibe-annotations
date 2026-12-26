@@ -752,7 +752,7 @@ import { variantContext, currentVariant, variantElement, previewVariant, chooseV
         saveBtn.click();
       }
     };
-    document.addEventListener('keydown', escHandler);
+    VibeShadowHost.addKeydownListener(escHandler);
 
     // Delete
     if (deleteBtn && isEdit) {
@@ -862,7 +862,7 @@ import { variantContext, currentVariant, variantElement, previewVariant, chooseV
       popover.querySelector('.vibe-cancel-btn').addEventListener('click', close);
       anchor.addEventListener('pointerdown', (e) => { if (e.target === anchor) close(); });
       escHandler = (e) => { if (e.key === 'Escape') close(); };
-      document.addEventListener('keydown', escHandler);
+      VibeShadowHost.addKeydownListener(escHandler);
       return;
     }
 
@@ -907,7 +907,7 @@ import { variantContext, currentVariant, variantElement, previewVariant, chooseV
     popover.querySelector('.vibe-cancel-btn').addEventListener('click', close);
     anchor.addEventListener('pointerdown', (e) => { if (e.target === anchor) close(); });
     escHandler = (e) => { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', escHandler);
+    VibeShadowHost.addKeydownListener(escHandler);
 
     const chooseBtn = popover.querySelector('.vibe-variants-choose');
     const hint = popover.querySelector('.vibe-variants-hint');
@@ -988,7 +988,7 @@ import { variantContext, currentVariant, variantElement, previewVariant, chooseV
     if (currentPopover) { currentPopover.remove(); currentPopover = null; }
     stopHighlightRAF();
     if (currentTargetHighlight) { currentTargetHighlight.remove(); currentTargetHighlight = null; }
-    if (escHandler) { document.removeEventListener('keydown', escHandler); escHandler = null; }
+    if (escHandler) { VibeShadowHost.removeKeydownListener(escHandler); escHandler = null; }
     activeElement = null;
     activeExistingAnnotation = null;
     activeElType = null;

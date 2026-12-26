@@ -295,7 +295,7 @@ function setupKeyboardShortcuts() {
     }
   });
 
-  document.addEventListener('keydown', (e) => {
+  VibeShadowHost.addKeydownListener((e) => {
     if (e.key === 'Escape' && VibeInspectionMode.isActive()) {
       VibeEvents.emit('inspection:stop');
       return;
