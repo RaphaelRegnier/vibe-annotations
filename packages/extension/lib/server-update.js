@@ -29,6 +29,6 @@ export function serverUpdateFor(version, latest) {
     id: latest || 'unknown',
     current: version,
     latest: latest || null,
-    exposed: isOlderVersion(version, FIRST_LOCAL_ONLY_VERSION),
+    security: isOlderVersion(version, FIRST_LOCAL_ONLY_VERSION),
   };
 }
