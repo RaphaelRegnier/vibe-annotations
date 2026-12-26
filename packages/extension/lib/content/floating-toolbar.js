@@ -17,7 +17,7 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
   let activeRecordingCleanup = null;
   let isAnnotating = false;
   let serverOnline = false;
-  let serverUpdate = null; // newer server available: { id, current, latest, exposed }
+  let serverUpdate = null; // newer server available: { id, current, latest, security }
   let serverNoticeEl = null;
   let annotationCount = 0;
   let styleAnnotationCount = 0;
@@ -326,9 +326,9 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
     toolbarEl.querySelector('.vibe-update-banner')?.remove();
 
     const current = escapeHTML(update.current);
-    const text = update.exposed
-      ? `<strong>Update your annotations server.</strong> Version ${current} accepts connections from other devices on your network. Run this to update and restart it:`
-      : `<strong>Annotations server update available</strong> (${update.latest ? `${current} → ${escapeHTML(update.latest)}` : `you have ${current}`}). Run this to update and restart it:`;
+    const versions = update.latest ? `${current} → ${escapeHTML(update.latest)}` : `you have ${current}`;
+    const text = `<strong>Annotations server update available</strong> (${versions}).
+      ${update.security ? 'New versions include security improvements. ' : ''}Run this to update and restart it:`;
 
     serverNoticeEl = createBanner({
       text,
