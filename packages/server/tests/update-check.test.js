@@ -15,6 +15,8 @@ const servers = [];
 let requests = 0;
 let answer = () => Response.json({ version: '9.0.0' });
 globalThis.fetch = async () => { requests++; return answer(); };
+// Output on stdout can corrupt the test runner's own messages on Node 22.
+console.log = () => {};
 
 function newServer() {
   const server = new LocalAnnotationsServer();
