@@ -12,7 +12,7 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 import { normalizeProtocolVersionHeader } from './protocol-version.js';
 import { readFile, writeFile, mkdir, unlink, readdir } from 'fs/promises';
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readFileSync, realpathSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { randomUUID } from 'crypto';
@@ -2350,6 +2350,9 @@ async function main() {
   }
 }
 
-if (import.meta.main ?? (process.argv[1] && path.resolve(process.argv[1]) === __filename)) {
+// Start only when run directly, not when a test imports the class. Older Node
+// has no import.meta.main: compare real paths there, because
+// __filename has symlinks resolved and argv[1] does not (npm link, for example).
+if (import.meta.main ?? (process.argv[1] && realpathSync(process.argv[1]) === __filename)) {
   main().catch(console.error);
 }
