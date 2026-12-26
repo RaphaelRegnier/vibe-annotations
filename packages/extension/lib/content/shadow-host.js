@@ -8,6 +8,28 @@ let hostEl = null;
 let shadowRoot = null;
 let modalObserver = null;
 let modalStack = [];
+let ownsPress = false;
+
+// A press that starts in Vibe UI, or picks an element, belongs to Vibe until its
+// click. The UI often changes in between, so the browser would send the click to
+// the page. For a native modal that is the dialog element itself, which many
+// pages read as a click on the backdrop and close the dialog.
+function trackPress(e) {
+  ownsPress = e.composedPath().includes(hostEl);
+}
+
+function claimPress() {
+  ownsPress = true;
+}
+
+function keepPressFromPage(e) {
+  // Clicks from the keyboard (detail 0) or from scripts have no press of their own.
+  if (!ownsPress || !e.isTrusted || e.detail === 0) return;
+  if (e.type === 'click') ownsPress = false;
+  if (e.composedPath().includes(hostEl)) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}
 
 function syncModalHost(records = []) {
   if (!hostEl) return;
@@ -104,6 +126,11 @@ function init() {
     hostEl.addEventListener(type, (e) => e.stopPropagation());
   }
 
+  // On window, to run before any listener on the page's document.
+  window.addEventListener('pointerdown', trackPress, true);
+  window.addEventListener('mousedown', keepPressFromPage, true);
+  window.addEventListener('click', keepPressFromPage, true);
+
   return shadowRoot;
 }
 
@@ -131,6 +158,10 @@ function destroy() {
   modalObserver?.disconnect();
   modalObserver = null;
   modalStack = [];
+  ownsPress = false;
+  window.removeEventListener('pointerdown', trackPress, true);
+  window.removeEventListener('mousedown', keepPressFromPage, true);
+  window.removeEventListener('click', keepPressFromPage, true);
   if (hostEl && hostEl.parentNode) {
     hostEl.parentNode.removeChild(hostEl);
   }
@@ -165,6 +196,6 @@ function toggle() {
 
 const VibeShadowHost = {
   init, getRoot, getHost, destroy, hide, show, isVisible, toggle,
-  addKeydownListener, removeKeydownListener,
+  addKeydownListener, removeKeydownListener, claimPress,
 };
 export default VibeShadowHost;
