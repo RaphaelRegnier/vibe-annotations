@@ -6,6 +6,7 @@ import { updateBadge, clearBadge, updateBadgeForUrl, updateAllBadges } from '../
 import { isConnected, checkConnection, getCachedStatus, syncAll, saveOne, deleteOne, smartSync, fetchAnnotations, uploadAttachment, deleteAttachment, fetchExport, fetchWatchers, stopWatchers } from '../lib/background/api-sync.js';
 import { formatExport } from '../lib/background/export.js';
 import { migrateSyncFlags } from '../lib/background/utils.js';
+import { injectContentScripts, siteContentScripts } from '../lib/background/content-scripts.js';
 
 function isRestrictedUrl(url) {
   if (!url) return true;
@@ -14,18 +15,6 @@ function isRestrictedUrl(url) {
     url.startsWith('edge://') ||
     url.startsWith('about:') ||
     url.startsWith('view-source:');
-}
-
-async function injectContentScripts(tabId) {
-  await chrome.scripting.executeScript({
-    target: { tabId, allFrames: true },
-    files: ['content-scripts/content.js'],
-  });
-  await chrome.scripting.executeScript({
-    target: { tabId },
-    files: ['content-scripts/bridge.js'],
-    world: 'MAIN',
-  });
 }
 
 async function seedBootIntent(tabId, intent, data) {
@@ -551,23 +540,13 @@ class VibeAnnotationsBackground {
   }
 
   async enableSite(originPattern, tabId) {
-    // WXT bundles each entrypoint into a single file under content-scripts/.
-    // Entrypoint `content/index.js` → `content-scripts/content.js`.
-    // Entrypoint `bridge.content.js` → `content-scripts/bridge.js`.
-    const scriptId = 'vibe-' + originPattern.replace(/[^a-zA-Z0-9]/g, '_');
+    // Re-registering on every call (incl. restoreEnabledSites at startup) also
+    // upgrades registrations persisted by older versions.
     try {
-      await chrome.scripting.unregisterContentScripts({ ids: [scriptId] }).catch(() => {});
-      await chrome.scripting.registerContentScripts([{
-        id: scriptId, matches: [originPattern],
-        js: ['content-scripts/content.js'],
-        runAt: 'document_idle', persistAcrossSessions: true
-      }]);
-      const bridgeScriptId = scriptId + '_bridge';
-      await chrome.scripting.unregisterContentScripts({ ids: [bridgeScriptId] }).catch(() => {});
-      await chrome.scripting.registerContentScripts([{
-        id: bridgeScriptId, matches: [originPattern],
-        js: ['content-scripts/bridge.js'], world: 'MAIN', runAt: 'document_start', persistAcrossSessions: true
-      }]);
+      for (const script of siteContentScripts(originPattern)) {
+        await chrome.scripting.unregisterContentScripts({ ids: [script.id] }).catch(() => {});
+        await chrome.scripting.registerContentScripts([script]);
+      }
     } catch (err) {
       console.error('Failed to register content scripts:', err);
     }
@@ -621,7 +600,7 @@ export default defineBackground(() => {
         await chrome.tabs.sendMessage(tab.id, { action: 'toggleOverlay' });
       } catch {
         try {
-          await injectContentScripts(tab.id);
+          await injectContentScripts(chrome.scripting, tab.id);
           await chrome.tabs.sendMessage(tab.id, { action: 'toggleOverlay' }).catch(() => {});
         } catch (err) {
           console.error('Failed to inject content scripts:', err);
@@ -634,7 +613,7 @@ export default defineBackground(() => {
       // shows the permission modal instead of booting the toolbar.
       try {
         await seedBootIntent(tab.id, 'show-permission-prompt', { originPattern, hostname });
-        await injectContentScripts(tab.id);
+        await injectContentScripts(chrome.scripting, tab.id);
       } catch (err) {
         console.error('Failed to open permission prompt:', err);
       }
