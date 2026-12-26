@@ -89,6 +89,8 @@ export class LocalAnnotationsServer {
     this.recentlyDeleted = new Map();
     this.DELETED_MEMORY_MS = 10 * 60_000;
 
+    this.latestVersion = null; // see checkForUpdates
+
     this.setupExpress();
     this.setupMCP();
 
@@ -288,6 +290,7 @@ export class LocalAnnotationsServer {
         status: 'ok', 
         version: packageJson.version,
         minExtensionVersion: '1.0.0', // Minimum compatible extension version
+        latestVersion: this.latestVersion, // Newest release on npm, null while unknown
         timestamp: new Date().toISOString() 
       });
     });
@@ -2230,21 +2233,16 @@ figcaption{padding:4px 8px;font-size:11px;color:#6b7280;background:#fafafa}
 
   async checkForUpdates() {
     try {
-      // Check cache first (24hr TTL)
+      // The answer is kept for a day, across restarts. Older versions stored
+      // only a timestamp there, which counts as no answer.
       const updateCacheFile = path.join(DATA_DIR, '.update-check');
-      let lastCheck = 0;
-      
+      const saveCache = () => writeFile(updateCacheFile, JSON.stringify({ checkedAt: Date.now(), latest: this.latestVersion }));
+      let cached = null;
       try {
-        if (existsSync(updateCacheFile)) {
-          const cacheData = await readFile(updateCacheFile, 'utf8');
-          lastCheck = parseInt(cacheData, 10) || 0;
-        }
-      } catch (error) {
-        // Ignore cache read errors
-      }
-      
-      // Only check once per day
-      if (Date.now() - lastCheck < 86400000) return;
+        cached = JSON.parse(await readFile(updateCacheFile, 'utf8'));
+      } catch { /* no cache yet */ }
+      if (cached?.latest) this.latestVersion = cached.latest;
+      if (cached?.checkedAt && Date.now() - cached.checkedAt < 86400000) return;
       
       // Fetch latest version from NPM registry
       const response = await fetch('https://registry.npmjs.org/vibe-annotations-server/latest', {
@@ -2256,7 +2254,7 @@ figcaption{padding:4px 8px;font-size:11px;color:#6b7280;background:#fafafa}
       // If package not found (404), skip update check
       if (response.status === 404) {
         console.log('[Update Check] Package not found in NPM registry yet');
-        await writeFile(updateCacheFile, Date.now().toString());
+        await saveCache();
         return;
       }
       
@@ -2267,6 +2265,7 @@ figcaption{padding:4px 8px;font-size:11px;color:#6b7280;background:#fafafa}
       
       const data = await response.json();
       const latestVersion = data.version || packageJson.version;
+      this.latestVersion = latestVersion;
       
       // Simple version comparison (assuming semantic versioning)
       const currentParts = packageJson.version.split('.').map(Number);
@@ -2287,13 +2286,12 @@ figcaption{padding:4px 8px;font-size:11px;color:#6b7280;background:#fafafa}
         console.log(chalk.yellow(`
 ╔════════════════════════════════════════════════════════════════╗
 ║  Update available: ${packageJson.version} → ${latestVersion}                          ║
-║  Run: npm update -g vibe-annotations-server                    ║
+║  Run: npx vibe-annotations-server@latest init                  ║
 ╚════════════════════════════════════════════════════════════════╝
         `));
       }
       
-      // Save last check timestamp
-      await writeFile(updateCacheFile, Date.now().toString());
+      await saveCache();
     } catch (error) {
       // Log error for debugging but don't disrupt user experience
       console.log(`[Update Check] Failed: ${error.message}`);
@@ -2311,6 +2309,8 @@ figcaption{padding:4px 8px;font-size:11px;color:#6b7280;background:#fafafa}
     
     // Check for updates (non-blocking)
     this.checkForUpdates().catch(() => {});
+    // The server can run for weeks: look again, at most one request a day.
+    setInterval(() => this.checkForUpdates().catch(() => {}), 3_600_000).unref();
     
     // macOS lets a loopback listener share the port with an older server that
     // listens on every interface. Both would then write the same data file.

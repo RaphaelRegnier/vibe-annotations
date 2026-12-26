@@ -32,6 +32,7 @@ bridge-handler → content.js
 | `annotation-popover.js` | ~680 | Core popover show/dismiss/position, save/delete handlers |
 | `floating-toolbar.js` | ~1370 | Toolbar UI, settings, view-all panel, clipboard, import/export, polling |
 | `toolbar-docs.js` | ~420 | Documentation/guide templates for settings dropdown |
+| `../server-update.js` | ~45 | Decides whether the server is out of date; the notice itself is in `floating-toolbar.js` |
 | `source-path.js` | ~100 | `normalizeSourcePath`: framework-reported path → project-relative path |
 | `badge-manager.js` | ~450 | Pin rendering, DOM observer, style injection |
 | `element-context.js` | ~940 | Selector generation (8-tier fallback), source mapping |

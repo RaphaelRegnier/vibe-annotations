@@ -9,6 +9,7 @@ import VibeShadowHost from './shadow-host.js';
 import VibeToolbarDocs from './toolbar-docs.js';
 import { renderAnnotationsMarkdown } from './export-markdown.js';
 import { isRecordableHotkey } from './hotkey.js';
+import { SERVER_UPDATE_COMMAND } from '../server-update.js';
 import { isReviewable, variantContext, currentVariant, variantElement, previewVariant, chooseVariant } from './variants.js';
 
   let toolbarEl = null;
@@ -16,7 +17,8 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
   let activeRecordingCleanup = null;
   let isAnnotating = false;
   let serverOnline = false;
-  let serverOutdated = false; // connected but older than the extension needs
+  let serverUpdate = null; // newer server available: { id, current, latest, exposed }
+  let serverNoticeEl = null;
   let annotationCount = 0;
   let styleAnnotationCount = 0;
   let clearOnCopy = false;
@@ -222,7 +224,8 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
     wireButtons();
     setupDrag();
     updateUI();
-    injectUpdateBanner();
+    // One banner at a time, and the server notice comes first.
+    syncServerNotice().then((shown) => { if (!shown) injectUpdateBanner(); });
   }
 
   // --- Release banner (shown once after an update, until dismissed) ---
@@ -232,55 +235,112 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
   async function injectUpdateBanner() {
     try {
       const { updateInfo } = await chrome.storage.local.get(['updateInfo']);
-      if (!updateInfo || !updateInfo.hasUpdate || !toolbarEl) return;
+      if (!updateInfo || !updateInfo.hasUpdate || !toolbarEl || serverNoticeEl) return;
 
       const docsUrl = 'https://vibe-annotations.com/docs/claude-code';
       const installCmd = 'claude plugin install vibe-annotations --marketplace RaphaelRegnier/vibe-annotations';
 
       // 2.2.0: nudge Claude Code users to the mod — one command gives them the
       // server, the band above the prompt and Send to Claude out of the box.
-      const banner = document.createElement('div');
-      banner.className = 'vibe-update-banner';
-      banner.innerHTML = `
-        <div class="vibe-update-body">
-          <span class="vibe-update-text">
-            <strong>New: send your annotations to Claude Code in one click</strong>,
-            and see what it's working on. Install the Claude Code mod:
-          </span>
-          <div class="vibe-guide-cmd vibe-update-cmd">
-            <code>${installCmd}</code>
-            <button class="vibe-guide-copy" type="button" title="Copy">${ICONS.clipboard}</button>
-          </div>
-        </div>
-        <a class="vibe-update-link" href="${docsUrl}" target="_blank" rel="noopener">How it works</a>
-        <button class="vibe-update-dismiss" title="Dismiss">${ICONS.close}</button>
-      `;
-
-      const copyBtn = banner.querySelector('.vibe-update-cmd .vibe-guide-copy');
-      copyBtn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        try { await navigator.clipboard.writeText(installCmd); } catch { /* clipboard blocked */ }
-        copyBtn.innerHTML = ICONS.check;
-        setTimeout(() => { copyBtn.innerHTML = ICONS.clipboard; }, 1500);
-      });
-
-      const dismiss = () => {
-        banner.classList.add('vibe-update-banner-out');
-        setTimeout(() => banner.remove(), 200);
-        chrome.runtime.sendMessage({ action: 'dismissUpdate' }).catch(() => {});
-      };
-
-      banner.querySelector('.vibe-update-dismiss').addEventListener('click', (e) => {
-        e.stopPropagation();
-        dismiss();
+      const banner = createBanner({
+        text: `<strong>New: send your annotations to Claude Code in one click</strong>,
+            and see what it's working on. Install the Claude Code mod:`,
+        command: installCmd,
+        link: `<a class="vibe-update-link" href="${docsUrl}" target="_blank" rel="noopener">How it works</a>`,
+        onDismiss: () => { chrome.runtime.sendMessage({ action: 'dismissUpdate' }).catch(() => {}); },
       });
       // Opening the docs also clears the "NEW" state.
       banner.querySelector('.vibe-update-link').addEventListener('click', () => {
         chrome.runtime.sendMessage({ action: 'dismissUpdate' }).catch(() => {});
       });
 
-      toolbarEl.appendChild(banner);
+      showBanner(banner);
     } catch (_) { /* storage unavailable — skip banner */ }
+  }
+
+  // `text` and `link` are HTML.
+  function createBanner({ text, command, link = '', onDismiss }) {
+    const banner = document.createElement('div');
+    banner.className = 'vibe-update-banner';
+    banner.innerHTML = `
+      <div class="vibe-update-body">
+        <span class="vibe-update-text">${text}</span>
+        <div class="vibe-guide-cmd vibe-update-cmd">
+          <code>${command}</code>
+          <button class="vibe-guide-copy" type="button" title="Copy">${ICONS.clipboard}</button>
+        </div>
+      </div>
+      ${link}
+      <button class="vibe-update-dismiss" title="Dismiss">${ICONS.close}</button>
+    `;
+
+    const copyBtn = banner.querySelector('.vibe-update-cmd .vibe-guide-copy');
+    copyBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      try { await navigator.clipboard.writeText(command); } catch { /* clipboard blocked */ }
+      copyBtn.innerHTML = ICONS.check;
+      setTimeout(() => { copyBtn.innerHTML = ICONS.clipboard; }, 1500);
+    });
+
+    banner.querySelector('.vibe-update-dismiss').addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeBanner(banner);
+      onDismiss();
+    });
+    return banner;
+  }
+
+  function showBanner(banner) {
+    toolbarEl.appendChild(banner);
+    layoutBanner();
+  }
+
+  // Keeps the banner on screen when the toolbar sits low, and out of the way
+  // of the page while the user picks an element.
+  function layoutBanner() {
+    const banner = toolbarEl?.querySelector('.vibe-update-banner');
+    if (!banner) return;
+    banner.classList.toggle('above', toolbarEl.getBoundingClientRect().top > window.innerHeight / 2);
+    banner.style.display = isAnnotating ? 'none' : '';
+  }
+
+  function closeBanner(banner) {
+    banner.classList.add('vibe-update-banner-out');
+    setTimeout(() => banner.remove(), 200);
+  }
+
+  // --- Server update notice (until dismissed, once per server release) ---
+
+  // Shows, replaces or removes the notice to match serverUpdate. Resolves to
+  // whether it is on screen.
+  async function syncServerNotice() {
+    const dismissed = await VibeAPI.getDismissedServerUpdate();
+    const update = serverUpdate && serverUpdate.id !== dismissed ? serverUpdate : null;
+    const key = update ? `${update.id}:${update.current}` : null;
+    if (serverNoticeEl && serverNoticeEl.dataset.key === key) return true;
+    if (serverNoticeEl) { closeBanner(serverNoticeEl); serverNoticeEl = null; }
+    if (!update || !toolbarEl) return false;
+
+    // The server's state can arrive just after the release banner. Take its
+    // place without dismissing it: it comes back on the next page load.
+    toolbarEl.querySelector('.vibe-update-banner')?.remove();
+
+    const current = escapeHTML(update.current);
+    const text = update.exposed
+      ? `<strong>Update your annotations server.</strong> Version ${current} accepts connections from other devices on your network. Run this to update and restart it:`
+      : `<strong>Annotations server update available</strong> (${update.latest ? `${current} → ${escapeHTML(update.latest)}` : `you have ${current}`}). Run this to update and restart it:`;
+
+    serverNoticeEl = createBanner({
+      text,
+      command: SERVER_UPDATE_COMMAND,
+      onDismiss: () => {
+        serverNoticeEl = null;
+        VibeAPI.saveDismissedServerUpdate(update.id);
+      },
+    });
+    serverNoticeEl.dataset.key = key;
+    showBanner(serverNoticeEl);
+    return true;
   }
 
   function wireButtons() {
@@ -683,8 +743,8 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
     const inLowerHalf = rect.top > window.innerHeight / 2;
     settingsDropdown.className = 'vibe-settings-dropdown' + (inLowerHalf ? ' above' : '');
 
-    const statusColor = serverOutdated ? 'var(--v-status-watching)' : (serverOnline ? 'var(--v-status-online)' : 'var(--v-status-offline)');
-    const statusLabel = serverOutdated ? 'Update available' : (serverOnline ? 'Online' : 'Offline');
+    const statusColor = serverUpdate ? 'var(--v-status-watching)' : (serverOnline ? 'var(--v-status-online)' : 'var(--v-status-offline)');
+    const statusLabel = serverUpdate ? 'Update available' : (serverOnline ? 'Online' : 'Offline');
 
     const route = vibeLocationPath(window.location);
 
@@ -885,6 +945,7 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
 
   function updateUI() {
     if (!toolbarEl) return;
+    layoutBanner();
 
     // --- Annotating mode morph (crossfade + width transition) ---
     const wasAnnotating = toolbarEl.classList.contains('annotating');
@@ -1002,10 +1063,10 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
         statusEl.innerHTML = ICONS.eye;
         statusEl.style.color = 'var(--v-status-watching)';
         statusEl.title = 'Watching — click to stop';
-      } else if (serverOnline && serverOutdated) {
+      } else if (serverOnline && serverUpdate) {
         statusEl.innerHTML = ICONS.serverRack;
         statusEl.style.color = 'var(--v-status-watching)';
-        statusEl.title = 'MCP Server online — update available (npm update -g vibe-annotations-server)';
+        statusEl.title = `MCP Server online — update available (${SERVER_UPDATE_COMMAND})`;
       } else if (serverOnline) {
         statusEl.innerHTML = ICONS.serverRack;
         statusEl.style.color = 'var(--v-status-online)';
@@ -1020,10 +1081,12 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
 
   async function refreshServerStatus(fresh = false) {
     const status = await VibeAPI.checkServerStatus({ fresh });
-    const changed = serverOnline !== status.connected || serverOutdated !== !!status.outdated;
+    const noticeChanged = serverUpdate?.id !== status.update?.id || serverUpdate?.current !== status.update?.current;
+    const changed = noticeChanged || serverOnline !== status.connected;
     serverOnline = status.connected;
-    serverOutdated = !!status.outdated;
+    serverUpdate = status.update || null;
     if (changed) updateUI();
+    if (noticeChanged) syncServerNotice();
   }
 
   // --- Send to Claude ---
@@ -1227,6 +1290,7 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
 
       toolbarEl.style.right = `${clamped.right}px`;
       toolbarEl.style.top = `${clamped.top}px`;
+      layoutBanner();
     });
 
     document.addEventListener('mouseup', () => {
@@ -1292,6 +1356,7 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
     }
     if (clamped.top !== validTop) {
       toolbarEl.style.top = `${clamped.top}px`;
+      layoutBanner();
     }
   }
 
@@ -1305,6 +1370,7 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
       const clamped = clampPosition(validRight, validTop);
       toolbarEl.style.right = `${clamped.right}px`;
       toolbarEl.style.top = `${clamped.top}px`;
+      layoutBanner();
     } else if (toolbarEl) {
       clampCurrentPosition();
     }
@@ -1384,7 +1450,7 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
       // a cached "offline" would misdiagnose a server that just came back.
       const status = await VibeAPI.checkServerStatus({ fresh: true }).catch(() => null);
       if (status?.outdated) {
-        showInfoModal('Update your server', 'The .html export needs a newer annotations server. Run "npm update -g vibe-annotations-server" and restart it — or use the .md export, which works offline.');
+        showInfoModal('Update your server', `The .html export needs a newer annotations server. Run "${SERVER_UPDATE_COMMAND}" to update and restart it — or use the .md export, which works offline.`);
       } else if (!status?.connected) {
         showInfoModal('Export failed', 'The .html export needs the local annotations server running. Start it, or use the .md export instead.');
       } else {

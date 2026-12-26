@@ -50,7 +50,7 @@ async function probeConnection() {
           if ((extensionParts[i] || 0) > (minParts[i] || 0)) break;
         }
       }
-      return { connected: true, server_url: API_URL, server_version: data.version, server_status: data.status, version_compatible: versionCompatible, compatibility_message: compatibilityMessage, last_check: new Date().toISOString() };
+      return { connected: true, server_url: API_URL, server_version: data.version, server_latest: data.latestVersion, server_status: data.status, version_compatible: versionCompatible, compatibility_message: compatibilityMessage, last_check: new Date().toISOString() };
     } else {
       connected = false;
       return { connected: false, server_url: API_URL, error: `Server returned ${response.status}`, last_check: new Date().toISOString() };

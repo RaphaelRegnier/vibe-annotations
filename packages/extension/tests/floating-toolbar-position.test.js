@@ -47,7 +47,8 @@ class MockElement {
         classes.delete(cls);
         this.className = Array.from(classes).join(' ');
       },
-      contains: (cls) => (this.className || '').split(' ').includes(cls)
+      contains: (cls) => (this.className || '').split(' ').includes(cls),
+      toggle: (cls, on) => (on ? this.classList.add(cls) : this.classList.remove(cls))
     };
   }
 
