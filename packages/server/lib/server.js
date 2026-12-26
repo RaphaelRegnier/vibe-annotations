@@ -10,9 +10,11 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
+import { bindHost } from './bind-host.js';
 import { normalizeProtocolVersionHeader } from './protocol-version.js';
 import { readFile, writeFile, mkdir, unlink, readdir } from 'fs/promises';
 import { existsSync, readFileSync, realpathSync } from 'fs';
+import net from 'net';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { randomUUID } from 'crypto';
@@ -2310,17 +2312,23 @@ figcaption{padding:4px 8px;font-size:11px;color:#6b7280;background:#fafafa}
     // Check for updates (non-blocking)
     this.checkForUpdates().catch(() => {});
     
-    // Bind explicitly to 0.0.0.0 (IPv4 wildcard). Without a host argument
-    // Node defaults to the IPv6 wildcard, which WSL2 NAT-mode localhost
-    // forwarding doesn't relay back to Windows — Chrome extensions then
-    // see "Failed to fetch" against 127.0.0.1:3846.
-    this.server = this.app.listen(PORT, '0.0.0.0', () => {
+    // macOS lets a loopback listener share the port with an older server that
+    // listens on every interface. Both would then write the same data file.
+    if (await portAnswers(PORT)) {
+      throw new Error(`EADDRINUSE: another server already answers on port ${PORT}`);
+    }
+
+    const host = bindHost();
+    this.server = this.app.listen(PORT, host, () => {
       console.log(`Vibe Annotations server running on http://127.0.0.1:${PORT}`);
       console.log(`SSE Endpoint: http://127.0.0.1:${PORT}/sse`);
       console.log(`HTTP API: http://127.0.0.1:${PORT}/api/annotations`);
       console.log(`MCP Endpoint: http://127.0.0.1:${PORT}/mcp`);
       console.log(`Health: http://127.0.0.1:${PORT}/health`);
       console.log(`Data: ${DATA_FILE}`);
+      if (process.env.VIBE_ANNOTATIONS_HOST) {
+        console.log(`Listening on ${host} (VIBE_ANNOTATIONS_HOST). The API has no authentication.`);
+      }
       console.log('\nServer ready to handle requests');
     });
     
@@ -2337,6 +2345,16 @@ figcaption{padding:4px 8px;font-size:11px;color:#6b7280;background:#fafafa}
       });
     });
   }
+}
+
+function portAnswers(port) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ port, host: '127.0.0.1' });
+    const done = (answers) => { socket.destroy(); resolve(answers); };
+    socket.setTimeout(1000, () => done(false));
+    socket.once('connect', () => done(true));
+    socket.once('error', () => done(false));
+  });
 }
 
 // Start server

@@ -24,7 +24,7 @@ The extension works standalone for the basics — **Copy**, `.md`/`.json` export
 
 ## MCP Server
 
-A global npm package (`vibe-annotations-server`) that runs as a background process on port 3846.
+A global npm package (`vibe-annotations-server`) that runs as a background process on port 3846. It only accepts connections from your own machine (in WSL2, from the VM's network, so that Chrome on Windows can reach it). Set `VIBE_ANNOTATIONS_HOST` to listen on another address.
 
 - **HTTP API** (`/api/annotations`) — CRUD endpoints for the extension to sync annotations
 - **MCP endpoint** (`/mcp`) — Streamable HTTP transport for AI coding agents

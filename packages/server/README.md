@@ -26,6 +26,8 @@ vibe-annotations-server start
 
 The server will run in the background on port 3846.
 
+It only accepts connections from your own machine, because the API has no authentication. In WSL2 it listens on every interface of the VM, so that Chrome on Windows can reach it. To listen on another address, set `VIBE_ANNOTATIONS_HOST` (for example `0.0.0.0`) before starting; anyone who can reach that address can then read and change your annotations.
+
 ### Stop the server
 
 ```bash
