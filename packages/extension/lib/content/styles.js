@@ -1057,6 +1057,15 @@ export const VIBE_STYLES = `
   box-shadow: 0 16px 48px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.08);
 }
 
+/* Minimal UI: no shadows on the toolbar and its dropdowns (settings, view all) */
+.vibe-toolbar.vibe-minimal,
+.vibe-toolbar.vibe-minimal:hover,
+.vibe-toolbar.vibe-minimal.dragging {
+  --v-toolbar-shadow: none;
+  --v-panel-shadow: none;
+  box-shadow: none;
+}
+
 /* Release banner — sits just below the toolbar after an update */
 .vibe-update-banner {
   position: absolute;
@@ -1076,6 +1085,12 @@ export const VIBE_STYLES = `
   color: var(--v-text-primary);
   cursor: default;
   animation: vibe-update-banner-in 0.28s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+/* Minimal UI: the toolbar is narrow, so don't let it cap the banner's width */
+.vibe-toolbar.vibe-minimal .vibe-update-banner {
+  width: max-content;
+  max-width: min(440px, calc(100vw - 32px));
 }
 
 .vibe-update-banner.vibe-update-banner-out {
@@ -1163,6 +1178,48 @@ export const VIBE_STYLES = `
   flex-shrink: 0;
   pointer-events: none;
   margin: 0 4px;
+}
+
+/* Minimal UI: no logo, icon-only buttons */
+.vibe-toolbar.vibe-minimal .vibe-toolbar-logo,
+.vibe-toolbar.vibe-minimal .vibe-toolbar-logo + .vibe-toolbar-separator,
+.vibe-toolbar.vibe-minimal .vibe-toolbar-default .vibe-toolbar-btn > span:not(.vibe-toolbar-pill),
+.vibe-toolbar.vibe-minimal .vibe-toolbar-annotating > :not(kbd:last-of-type) {
+  display: none;
+}
+
+/* Minimal UI, annotating: Esc gets left padding (logo is hidden) and aligns with the icon buttons' 8px inset */
+.vibe-toolbar.vibe-minimal .vibe-toolbar-annotating {
+  padding-left: 8px;
+}
+
+/* Minimal UI, annotating: Esc sits right next to the close button, no divider */
+.vibe-toolbar.vibe-minimal.annotating:not(.vibe-ghost) .vibe-toolbar-middle + .vibe-toolbar-separator {
+  display: none;
+}
+
+/* Minimal UI + ghost on annotate: toolbar collapses, drifts up and fades out
+   like a ghost while annotating (Esc still exits). Leaving annotate swaps the
+   animation back to vibe-toolbar-enter, so it drops back in. */
+@keyframes vibe-ghost-vanish {
+  0%   { opacity: 1;   transform: translateY(0);        filter: blur(0); visibility: visible; }
+  40%  { opacity: 0.9; transform: translateY(0);  filter: blur(0); }
+  100% { opacity: 0;   transform: translateY(-28px); filter: blur(4px); visibility: hidden; }
+}
+.vibe-toolbar.vibe-minimal.vibe-ghost.annotating {
+  animation: vibe-ghost-vanish 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+  pointer-events: none;
+}
+/* Keep the normal icons on screen while it vanishes (no swap to the Esc hint) */
+.vibe-toolbar.vibe-minimal.vibe-ghost.annotating .vibe-toolbar-default {
+  opacity: 1;
+  visibility: visible;
+  height: auto;
+  overflow: visible;
+  position: relative;
+}
+.vibe-toolbar.vibe-minimal.vibe-ghost.annotating .vibe-toolbar-annotating {
+  display: none;
 }
 
 /* Toolbar separator */
