@@ -34,6 +34,8 @@ The server will run in the background on port 3846.
 
 It only accepts connections from your own machine, because the API has no authentication. In WSL2 it listens on every interface of the VM, so that Chrome on Windows can reach it. To listen on another address, set `VIBE_ANNOTATIONS_HOST` (for example `0.0.0.0`) before starting; anyone who can reach that address can then read and change your annotations.
 
+All HTTP routes check the `Host` header against loopback names, the configured bind host, and (for wildcard listeners) local interface IP addresses to block DNS rebinding. A port, if present, must match the server's listening port. For access through a custom DNS name, set `VIBE_ANNOTATIONS_HOST` to that exact hostname; arbitrary DNS names and `X-Forwarded-Host` do not grant access. This check does not add authentication or restrict browser origins.
+
 ### Stop the server
 
 ```bash

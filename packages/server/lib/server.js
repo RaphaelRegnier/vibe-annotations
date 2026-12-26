@@ -11,6 +11,7 @@ import {
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import { bindHost } from './bind-host.js';
+import { validateHost } from './validate-host.js';
 import { normalizeProtocolVersionHeader } from './protocol-version.js';
 import { readFile, writeFile, mkdir, unlink, readdir } from 'fs/promises';
 import { existsSync, readFileSync, realpathSync } from 'fs';
@@ -247,6 +248,7 @@ export class LocalAnnotationsServer {
   }
 
   setupExpress() {
+    this.app.use(validateHost());
     this.app.use(cors({
       origin: (origin, cb) => {
         // Allow: localhost/loopback, chrome-extension://, no origin (curl/MCP)
@@ -791,7 +793,7 @@ export class LocalAnnotationsServer {
         const transport = new StreamableHTTPServerTransport({
           sessionIdGenerator: undefined, // Stateless mode
           allowedOrigins: ['*'], // Allow all origins for MCP
-          enableDnsRebindingProtection: false // Disable for localhost
+          enableDnsRebindingProtection: false // Host validation runs before all routes in setupExpress.
         });
         
         // Newer clients (e.g. Claude Code with MCP 2026-07-28) send a protocol
