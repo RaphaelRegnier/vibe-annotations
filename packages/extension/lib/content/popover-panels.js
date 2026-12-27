@@ -2,6 +2,7 @@
 // Extracted from annotation-popover.js to keep each module focused.
 
 import VibeElementContext from './element-context.js';
+import { escapeHTML } from './escape-html.js';
 
 
   // --- Constants ---
@@ -183,12 +184,6 @@ import VibeElementContext from './element-context.js';
   }
 
   // --- Utility functions ---
-
-  function escapeHTML(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-  }
 
   function toHex(color) {
     if (!color) return '#000000';
@@ -970,19 +965,19 @@ import VibeElementContext from './element-context.js';
         <div class="vibe-sizing-pair">
           <span class="vibe-design-icon-label" title="Width">W</span>
           <div class="vibe-stepper vibe-stepper-sm">
-            <input class="vibe-stepper-text vibe-sizing-input" data-sizing="width" type="text" value="${vals.width}" placeholder="Default">
+            <input class="vibe-stepper-text vibe-sizing-input" data-sizing="width" type="text" value="${escapeHTML(vals.width)}" placeholder="Default">
           </div>
         </div>
         <div class="vibe-sizing-pair">
           <span class="vibe-design-icon-label" title="Min width">Min</span>
           <div class="vibe-stepper vibe-stepper-sm">
-            <input class="vibe-stepper-text vibe-sizing-input" data-sizing="minWidth" type="text" value="${vals.minWidth}" placeholder="—">
+            <input class="vibe-stepper-text vibe-sizing-input" data-sizing="minWidth" type="text" value="${escapeHTML(vals.minWidth)}" placeholder="—">
           </div>
         </div>
         <div class="vibe-sizing-pair">
           <span class="vibe-design-icon-label" title="Max width">Max</span>
           <div class="vibe-stepper vibe-stepper-sm">
-            <input class="vibe-stepper-text vibe-sizing-input" data-sizing="maxWidth" type="text" value="${vals.maxWidth}" placeholder="—">
+            <input class="vibe-stepper-text vibe-sizing-input" data-sizing="maxWidth" type="text" value="${escapeHTML(vals.maxWidth)}" placeholder="—">
           </div>
         </div>
       </div>
@@ -991,19 +986,19 @@ import VibeElementContext from './element-context.js';
         <div class="vibe-sizing-pair">
           <span class="vibe-design-icon-label" title="Height">H</span>
           <div class="vibe-stepper vibe-stepper-sm">
-            <input class="vibe-stepper-text vibe-sizing-input" data-sizing="height" type="text" value="${vals.height}" placeholder="Default">
+            <input class="vibe-stepper-text vibe-sizing-input" data-sizing="height" type="text" value="${escapeHTML(vals.height)}" placeholder="Default">
           </div>
         </div>
         <div class="vibe-sizing-pair">
           <span class="vibe-design-icon-label" title="Min height">Min</span>
           <div class="vibe-stepper vibe-stepper-sm">
-            <input class="vibe-stepper-text vibe-sizing-input" data-sizing="minHeight" type="text" value="${vals.minHeight}" placeholder="—">
+            <input class="vibe-stepper-text vibe-sizing-input" data-sizing="minHeight" type="text" value="${escapeHTML(vals.minHeight)}" placeholder="—">
           </div>
         </div>
         <div class="vibe-sizing-pair">
           <span class="vibe-design-icon-label" title="Max height">Max</span>
           <div class="vibe-stepper vibe-stepper-sm">
-            <input class="vibe-stepper-text vibe-sizing-input" data-sizing="maxHeight" type="text" value="${vals.maxHeight}" placeholder="—">
+            <input class="vibe-stepper-text vibe-sizing-input" data-sizing="maxHeight" type="text" value="${escapeHTML(vals.maxHeight)}" placeholder="—">
           </div>
         </div>
       </div>`,

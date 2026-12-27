@@ -1,11 +1,7 @@
 // The "Vibe needs access" modal. Shown inside the page (Chrome) and as the
 // content of the extension's own permission window (Firefox).
 
-function escapeHTML(str) {
-  return String(str).replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[c]));
-}
+import { escapeHTML } from './escape-html.js';
 
 export function siteModalContent(hostname) {
   return {
