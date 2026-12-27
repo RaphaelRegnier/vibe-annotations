@@ -746,6 +746,7 @@ import { variantContext, currentVariant, variantElement, previewVariant, chooseV
     // ESC / Cmd+Enter
     escHandler = (e) => {
       if (e.key === 'Escape') {
+        e.preventDefault(); // or the browser also closes the page's open modal
         close();
       } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !saveBtn.disabled) {
         e.preventDefault();
@@ -861,7 +862,7 @@ import { variantContext, currentVariant, variantElement, previewVariant, chooseV
       wireDragHandle(popover.querySelector('.vibe-drag-handle'), popover);
       popover.querySelector('.vibe-cancel-btn').addEventListener('click', close);
       anchor.addEventListener('pointerdown', (e) => { if (e.target === anchor) close(); });
-      escHandler = (e) => { if (e.key === 'Escape') close(); };
+      escHandler = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
       VibeShadowHost.addKeydownListener(escHandler);
       return;
     }
@@ -906,7 +907,7 @@ import { variantContext, currentVariant, variantElement, previewVariant, chooseV
 
     popover.querySelector('.vibe-cancel-btn').addEventListener('click', close);
     anchor.addEventListener('pointerdown', (e) => { if (e.target === anchor) close(); });
-    escHandler = (e) => { if (e.key === 'Escape') close(); };
+    escHandler = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
     VibeShadowHost.addKeydownListener(escHandler);
 
     const chooseBtn = popover.querySelector('.vibe-variants-choose');

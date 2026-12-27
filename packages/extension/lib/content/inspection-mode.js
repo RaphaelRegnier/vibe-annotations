@@ -222,6 +222,7 @@ import VibeElementContext from './element-context.js';
     const target = (navigatedByKeyboard && hoveredElement?.isConnected) ? hoveredElement : getDeepTarget(e);
     if (!target || target === document.body || target === document.documentElement) return;
 
+    VibeShadowHost.claimPress();
     tempDisable();
     VibeEvents.emit('inspection:elementClicked', { element: target, clientX: e.clientX, clientY: e.clientY });
   }
