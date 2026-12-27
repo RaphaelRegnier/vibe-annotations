@@ -34,4 +34,4 @@ For local `file://` pages, turn on "Access local files on your computer" in the 
 
 **Data collection.** The manifest declares website content and browsing activity, and Firefox shows both when the extension is installed. Nothing leaves the user's computer through the extension, but Mozilla also counts what is sent to a local program, and annotations (page text, address, screenshots) go to the local server.
 
-Never change the add-on ID (`extension@vibeannotations.com`) once published: it would become a different add-on.
+Never change the add-on ID (`extension@vibe-annotations.com`) once published: it would become a different add-on.

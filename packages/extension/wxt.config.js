@@ -77,7 +77,7 @@ export default defineConfig({
       browser_specific_settings: {
         gecko: {
           // Permanent: changing it after publishing creates a different add-on.
-          id: 'extension@vibeannotations.com',
+          id: 'extension@vibe-annotations.com',
           // First version with the Navigation API, which tells us about route changes.
           strict_min_version: '147.0',
           // Mozilla counts data sent to a program on the user's own computer as
