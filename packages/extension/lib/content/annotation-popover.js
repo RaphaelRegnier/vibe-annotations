@@ -367,10 +367,10 @@ import { variantContext, currentVariant, variantElement, previewVariant, chooseV
     let capturing = false;
     async function takeScreenshot() {
       if (capturing) return;
+      const granted = await VibeAPI.requestScreenshotPermission().catch(() => false);
+      if (!granted || capturing || !popover.isConnected) return;
       capturing = true;
       try {
-        const granted = await VibeAPI.requestScreenshotPermission();
-        if (!granted) return;
         const r = targetElement.getBoundingClientRect();
         const PAD = 16;
         const left = Math.max(0, r.left - PAD);

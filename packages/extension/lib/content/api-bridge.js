@@ -217,7 +217,21 @@ function isServerOutdated(version) {
   // screenshots on. Returns true if granted (or already held).
   async function requestScreenshotPermission() {
     const r = await chrome.runtime.sendMessage({ action: 'requestScreenshotPermission' });
+    if (r?.success && r.requestId) return waitForGrant(r.requestId);
     return !!(r && r.success && r.granted);
+  }
+
+  // Firefox: the permission window (entrypoints/permission) reports a grant through
+  // storage. Stays pending if the user closes it; the next attempt has its own id.
+  function waitForGrant(requestId) {
+    return new Promise((resolve) => {
+      const onChanged = (changes, area) => {
+        if (area !== 'local' || changes.grantedRequestId?.newValue !== requestId) return;
+        chrome.storage.onChanged.removeListener(onChanged);
+        resolve(true);
+      };
+      chrome.storage.onChanged.addListener(onChanged);
+    });
   }
 
   function isScreenshotEnabled() {

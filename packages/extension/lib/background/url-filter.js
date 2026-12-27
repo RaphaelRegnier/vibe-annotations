@@ -19,10 +19,18 @@ export function isLocalhostUrl(url) {
   } catch { return false; }
 }
 
+// Match pattern for a site the user enables, e.g. "https://app.example.com:8443/*".
+// Firefox accepts a port here but then never matches it, so the pattern covers
+// every port of the host there.
+export function sitePattern(url, withPort = !import.meta.env?.FIREFOX) {
+  const u = new URL(url);
+  return `${u.protocol}//${withPort ? u.host : u.hostname}/*`;
+}
+
 export async function isEnabledSite(url) {
   if (!url) return false;
   try {
-    const origin = new URL(url).origin + '/*';
+    const origin = sitePattern(url);
     const result = await chrome.storage.local.get(['vibeEnabledSites']);
     return (result.vibeEnabledSites || []).includes(origin);
   } catch { return false; }

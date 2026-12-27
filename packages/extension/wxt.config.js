@@ -5,6 +5,8 @@ import { defineConfig } from 'wxt';
 export default defineConfig({
   srcDir: '.',
   outDir: '.output',
+  // WXT builds Firefox as MV2 by default; the background code needs MV3 APIs.
+  manifestVersion: 3,
   // Avoid clashing with the Next.js website dev server on :3000.
   dev: {
     server: { port: 3010 },
@@ -13,8 +15,17 @@ export default defineConfig({
     startUrls: ['http://localhost:3000'],
     keepProfileChanges: true,
   },
-  manifest: {
-    name: 'Vibe Annotations - Visual Feedback for AI Coding Agents',
+  // The source zip Mozilla reviewers rebuild from (see FIREFOX.md): the repo root,
+  // for the lockfile, without the other packages.
+  zip: {
+    sourcesRoot: '../..',
+    excludeSources: ['packages/{claude-mod,server,website}/**'],
+  },
+  manifest: ({ browser }) => ({
+    // addons.mozilla.org refuses names over 45 characters.
+    name: browser === 'firefox'
+      ? 'Vibe Annotations'
+      : 'Vibe Annotations - Visual Feedback for AI Coding Agents',
     description:
       'Visual annotations for localhost dev projects. Send feedback to AI coding agents like Claude & Cursor via MCP.',
     author: 'Raphael Regnier - Spellbind Creative Studio',
@@ -62,5 +73,20 @@ export default defineConfig({
         matches: ['<all_urls>'],
       },
     ],
-  },
+    ...(browser === 'firefox' && {
+      browser_specific_settings: {
+        gecko: {
+          // Permanent: changing it after publishing creates a different add-on.
+          id: 'extension@vibe-annotations.com',
+          // First version with the Navigation API, which tells us about route changes.
+          strict_min_version: '147.0',
+          // Mozilla counts data sent to a program on the user's own computer as
+          // transmitted. Annotations (page text, URL, screenshots) go to the local server.
+          data_collection_permissions: {
+            required: ['websiteContent', 'browsingActivity'],
+          },
+        },
+      },
+    }),
+  }),
 });

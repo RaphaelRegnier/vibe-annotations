@@ -7,6 +7,7 @@ import VibeElementContext from './element-context.js';
 import VibeEvents, { vibeLocationPath } from './event-bus.js';
 import VibeShadowHost from './shadow-host.js';
 import VibeToolbarDocs from './toolbar-docs.js';
+import { escapeHTML } from './escape-html.js';
 import { renderAnnotationsMarkdown } from './export-markdown.js';
 import { isRecordableHotkey } from './hotkey.js';
 import { SERVER_UPDATE_COMMAND } from '../server-update.js';
@@ -491,10 +492,10 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
         // hide the trash for the discarded state to avoid a no-op button.
         const deleteHTML = a.status === 'variants-discarded'
           ? ''
-          : `<button class="vibe-viewall-card-delete" data-id="${a.id}" title="Delete">${trashIcon}</button>`;
+          : `<button class="vibe-viewall-card-delete" data-id="${escapeHTML(a.id)}" title="Delete">${trashIcon}</button>`;
 
         return `
-          <div class="vibe-viewall-card" data-id="${a.id}">
+          <div class="vibe-viewall-card" data-id="${escapeHTML(a.id)}">
             <div class="vibe-viewall-card-content">
               ${headerHTML}
               ${bodyHTML}
@@ -1642,12 +1643,6 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
   }
 
   // --- Helpers ---
-
-  function escapeHTML(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-  }
 
   // Compact variant picker for a View all card: one radio row per variant, then
   // Choose / Update selection. On another route the rows show but stay disabled.

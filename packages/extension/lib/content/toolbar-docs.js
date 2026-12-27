@@ -1,12 +1,7 @@
 // Documentation panels and workflow guides for the toolbar settings dropdown.
 // Extracted from floating-toolbar.js to keep each module focused.
 
-
-  function escapeHTML(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-  }
+import { escapeHTML } from './escape-html.js';
 
   function wireCopyButtons(container, ICONS) {
     container.querySelectorAll('.vibe-guide-copy').forEach(btn => {
