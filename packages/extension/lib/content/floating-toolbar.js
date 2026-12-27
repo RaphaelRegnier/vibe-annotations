@@ -238,19 +238,12 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
       const { updateInfo } = await chrome.storage.local.get(['updateInfo']);
       if (!updateInfo || !updateInfo.hasUpdate || !toolbarEl || serverNoticeEl) return;
 
-      const docsUrl = 'https://vibe-annotations.com/docs/claude-code';
-      const installCmd = 'claude plugin install vibe-annotations --marketplace RaphaelRegnier/vibe-annotations';
-
-      // 2.2.0: nudge Claude Code users to the mod — one command gives them the
-      // server, the band above the prompt and Send to Claude out of the box.
       const banner = createBanner({
-        text: `<strong>New: send your annotations to Claude Code in one click</strong>,
-            and see what it's working on. Install the Claude Code mod:`,
-        command: installCmd,
-        link: `<a class="vibe-update-link" href="${docsUrl}" target="_blank" rel="noopener">How it works</a>`,
+        text: `<strong>Vibe Annotations ${escapeHTML(updateInfo.currentVersion)}</strong> brings security and stability fixes.`,
+        link: `<a class="vibe-update-link" href="${escapeHTML(updateInfo.releaseUrl)}" target="_blank" rel="noopener">What's new</a>`,
         onDismiss: () => { chrome.runtime.sendMessage({ action: 'dismissUpdate' }).catch(() => {}); },
       });
-      // Opening the docs also clears the "NEW" state.
+      // Opening the link also clears the "NEW" state.
       banner.querySelector('.vibe-update-link').addEventListener('click', () => {
         chrome.runtime.sendMessage({ action: 'dismissUpdate' }).catch(() => {});
       });
@@ -259,24 +252,24 @@ import { isReviewable, variantContext, currentVariant, variantElement, previewVa
     } catch (_) { /* storage unavailable — skip banner */ }
   }
 
-  // `text` and `link` are HTML.
+  // `text` and `link` are HTML. `command` is optional.
   function createBanner({ text, command, link = '', onDismiss }) {
     const banner = document.createElement('div');
     banner.className = 'vibe-update-banner';
     banner.innerHTML = `
       <div class="vibe-update-body">
         <span class="vibe-update-text">${text}</span>
-        <div class="vibe-guide-cmd vibe-update-cmd">
+        ${command ? `<div class="vibe-guide-cmd vibe-update-cmd">
           <code>${command}</code>
           <button class="vibe-guide-copy" type="button" title="Copy">${ICONS.clipboard}</button>
-        </div>
+        </div>` : ''}
       </div>
       ${link}
       <button class="vibe-update-dismiss" title="Dismiss">${ICONS.close}</button>
     `;
 
     const copyBtn = banner.querySelector('.vibe-update-cmd .vibe-guide-copy');
-    copyBtn.addEventListener('click', async (e) => {
+    copyBtn?.addEventListener('click', async (e) => {
       e.stopPropagation();
       try { await navigator.clipboard.writeText(command); } catch { /* clipboard blocked */ }
       copyBtn.innerHTML = ICONS.check;

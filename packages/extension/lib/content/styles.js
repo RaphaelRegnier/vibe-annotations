@@ -1078,6 +1078,9 @@ export const VIBE_STYLES = `
   animation: vibe-update-banner-in 0.28s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
+/* Without a command it's a single line */
+.vibe-update-banner:not(:has(.vibe-update-cmd)) { align-items: center; }
+
 .vibe-update-banner.above { top: auto; bottom: calc(100% + 8px); }
 
 .vibe-update-banner.vibe-update-banner-out {
