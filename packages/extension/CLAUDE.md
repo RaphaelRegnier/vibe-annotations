@@ -86,6 +86,10 @@ Claude Code users get the mod (`packages/claude-mod`) instead of watch mode: `cl
 3. `pnpm --filter vibe-annotations-extension zip` → `.output/vibe-annotations-extension-<version>-chrome.zip`.
 4. Draft the GitHub release `v<version>` — the website's release notes page reads from GitHub Releases. (The banner's button points wherever its copy needs: in 2.2.0, the Claude Code docs page instead of the release tag.)
 
+## Firefox
+
+Same code, built with `build:firefox`. `FIREFOX.md` covers what differs, how to build and how to submit to addons.mozilla.org. Anything that asks for a permission must go through `openPermissionWindow()` there.
+
 ## Testing
 
 Unit tests (node:test, no dependencies): `node --test packages/extension/tests/*.test.js`. Everything else is manual: load unpacked in Chrome, navigate to any localhost page.

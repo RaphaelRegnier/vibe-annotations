@@ -3,6 +3,7 @@
 // Uses existing internal modules to create/read/delete annotations
 
 import VibeAPI from './api-bridge.js';
+import { pageDetail } from './page-event.js';
 import VibeElementContext from './element-context.js';
 import VibeEvents, { vibeLocationPath } from './event-bus.js';
 
@@ -49,7 +50,7 @@ import VibeEvents, { vibeLocationPath } from './event-bus.js';
 
   function respond(id, result, error) {
     document.dispatchEvent(new CustomEvent('vibe-bridge:response', {
-      detail: error ? { id, error } : { id, result }
+      detail: pageDetail(error ? { id, error } : { id, result })
     }));
   }
 

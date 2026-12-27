@@ -12,6 +12,7 @@ import VibeBridgeHandler from '../../lib/content/bridge-handler.js';
 import VibeToolbar from '../../lib/content/floating-toolbar.js';
 import VibeScreenshot from '../../lib/content/screenshot.js';
 import { shouldTriggerHotkey } from '../../lib/content/hotkey.js';
+import { createPermissionModal, siteModalContent } from '../../lib/content/permission-modal.js';
 
 // --- State ---
 let annotations = [];
@@ -90,70 +91,23 @@ async function bootNormal() {
 function showPermissionOverlay({ originPattern, hostname } = {}) {
   const root = VibeShadowHost.getRoot();
   if (!root) return;
-  const logoUrl = chrome.runtime.getURL('assets/icons/icon-hq.png');
 
-  const backdrop = document.createElement('div');
-  backdrop.className = 'vibe-permission-backdrop';
-  backdrop.innerHTML = `
-    <div class="vibe-permission-modal">
-      <img class="vibe-permission-logo" src="${logoUrl}" alt="">
-      <h2 class="vibe-permission-title">Enable Vibe Annotations?</h2>
-      <p class="vibe-permission-body">Grant access to <strong>${escapeForModal(hostname || 'this site')}</strong> so the annotation toolbar can load here.</p>
-      <div class="vibe-permission-actions">
-        <button class="vibe-permission-btn vibe-permission-primary" data-scope="site" type="button">Enable on this site</button>
-        <button class="vibe-permission-btn vibe-permission-secondary" data-scope="all" type="button">Enable on all sites</button>
-        <button class="vibe-permission-btn vibe-permission-cancel" type="button">Cancel</button>
-      </div>
-      <div class="vibe-permission-status" aria-live="polite"></div>
-    </div>
-  `;
-  root.appendChild(backdrop);
-
-  const statusEl = backdrop.querySelector('.vibe-permission-status');
-  const dismiss = () => { backdrop.remove(); };
-
-  backdrop.querySelector('.vibe-permission-cancel').addEventListener('click', dismiss);
-
-  async function request(allSites) {
-    setBusy(true);
-    statusEl.textContent = 'Requesting permission…';
-    try {
+  const modal = createPermissionModal(siteModalContent(hostname), {
+    request: async (value) => {
       const response = await chrome.runtime.sendMessage({
         action: 'requestSitePermission',
         originPattern,
-        allSites,
+        allSites: value === 'all',
       });
-      if (response?.success && response.granted) {
-        statusEl.textContent = 'Granted — loading toolbar…';
-        backdrop.remove();
-        await bootNormal();
-      } else if (response?.success && response.granted === false) {
-        statusEl.textContent = 'Permission was not granted.';
-        setBusy(false);
-      } else {
-        statusEl.textContent = response?.error || 'Something went wrong.';
-        setBusy(false);
-      }
-    } catch (err) {
-      statusEl.textContent = err?.message || 'Request failed.';
-      setBusy(false);
-    }
-  }
-
-  function setBusy(busy) {
-    backdrop.querySelectorAll('.vibe-permission-btn').forEach(b => { b.disabled = busy; });
-    backdrop.classList.toggle('vibe-permission-busy', busy);
-  }
-
-  backdrop.querySelectorAll('[data-scope]').forEach(btn => {
-    btn.addEventListener('click', () => request(btn.dataset.scope === 'all'));
+      return { granted: !!(response?.success && response.granted), error: response?.error };
+    },
+    onGranted: async () => {
+      modal.remove();
+      await bootNormal();
+    },
+    onCancel: () => modal.remove(),
   });
-}
-
-function escapeForModal(str) {
-  return String(str).replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[c]));
+  root.appendChild(modal);
 }
 
 // --- Message listener (popup communication) ---

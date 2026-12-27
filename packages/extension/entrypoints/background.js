@@ -1,17 +1,19 @@
 // Vibe Annotations Background Service Worker — WXT entrypoint.
 // Body is unchanged from the pre-WXT build; paths updated + wrapped in defineBackground().
 
-import { isSupportedUrl, isLocalhostUrl } from '../lib/background/url-filter.js';
+import { isSupportedUrl, isLocalhostUrl, sitePattern } from '../lib/background/url-filter.js';
 import { updateBadge, clearBadge, updateBadgeForUrl, updateAllBadges } from '../lib/background/badge.js';
 import { isConnected, checkConnection, getCachedStatus, syncAll, saveOne, deleteOne, smartSync, fetchAnnotations, uploadAttachment, deleteAttachment, fetchExport, fetchWatchers, stopWatchers } from '../lib/background/api-sync.js';
 import { formatExport } from '../lib/background/export.js';
 import { migrateSyncFlags } from '../lib/background/utils.js';
 import { injectContentScripts, siteContentScripts } from '../lib/background/content-scripts.js';
+import { openPermissionWindow } from '../lib/background/permission-window.js';
 
 function isRestrictedUrl(url) {
   if (!url) return true;
   return url.startsWith('chrome://') ||
     url.startsWith('chrome-extension://') ||
+    url.startsWith('moz-extension://') ||
     url.startsWith('edge://') ||
     url.startsWith('about:') ||
     url.startsWith('view-source:');
@@ -156,7 +158,7 @@ class VibeAnnotationsBackground {
           break;
         case 'requestScreenshotPermission':
           this.requestScreenshotPermission()
-            .then(granted => sendResponse({ success: true, granted }))
+            .then(result => sendResponse({ success: true, ...result }))
             .catch(error => sendResponse({ success: false, error: error.message }));
           break;
         case 'exportAnnotations':
@@ -197,6 +199,11 @@ class VibeAnnotationsBackground {
         case 'requestSitePermission':
           this.requestSitePermission(request, sender)
             .then(result => sendResponse({ success: true, ...result }))
+            .catch(error => sendResponse({ success: false, error: error.message }));
+          break;
+        case 'sitePermissionGranted':
+          this.startOnGrantedSite(request.originPattern, request.tabId)
+            .then(() => sendResponse({ success: true }))
             .catch(error => sendResponse({ success: false, error: error.message }));
           break;
         case 'openPopupWithFocus':
@@ -414,14 +421,23 @@ class VibeAnnotationsBackground {
   // Request the broad host permission captureVisibleTab needs (screenshots). The
   // user gesture from the toggle click propagates through sendMessage → here.
   // Already-granted returns true without a prompt.
+  //
+  // Firefox: a click in the page doesn't count, so a window asks instead and the
+  // content script waits for a grant under `requestId`.
   async requestScreenshotPermission() {
+    if (import.meta.env.FIREFOX) {
+      if (await chrome.permissions.contains({ origins: ['<all_urls>'] })) return { granted: true };
+      const requestId = crypto.randomUUID();
+      await openPermissionWindow({ kind: 'screenshots', requestId });
+      return { granted: false, requestId };
+    }
     try {
       // Must be '<all_urls>' specifically — captureVisibleTab does not accept
       // '*://*/*'. Already-granted returns true without a prompt.
-      return await chrome.permissions.request({ origins: ['<all_urls>'] });
+      return { granted: await chrome.permissions.request({ origins: ['<all_urls>'] }) };
     } catch (err) {
       console.error('Screenshot permission request failed:', err);
-      return false;
+      return { granted: false };
     }
   }
 
@@ -528,6 +544,18 @@ class VibeAnnotationsBackground {
     }
     if (!granted) return { granted: false };
 
+    await this.rememberSite(originPattern);
+    return { granted: true };
+  }
+
+  // Firefox: access was granted in the permission window, the page has no scripts yet.
+  async startOnGrantedSite(originPattern, tabId) {
+    if (!(await chrome.permissions.contains({ origins: [originPattern] }))) throw new Error('Permission was not granted.');
+    await this.rememberSite(originPattern);
+    await injectContentScripts(chrome.scripting, tabId);
+  }
+
+  async rememberSite(originPattern) {
     const { vibeEnabledSites = [] } = await chrome.storage.local.get(['vibeEnabledSites']);
     if (!vibeEnabledSites.includes(originPattern)) {
       vibeEnabledSites.push(originPattern);
@@ -536,7 +564,6 @@ class VibeAnnotationsBackground {
     // tabId=null so enableSite skips chrome.tabs.reload — the already-injected content
     // script boots in place via bootNormal() once it sees our grant response.
     await this.enableSite(originPattern, null);
-    return { granted: true };
   }
 
   async enableSite(originPattern, tabId) {
@@ -581,9 +608,8 @@ export default defineBackground(() => {
 
     let originPattern, hostname;
     try {
-      const u = new URL(tab.url);
-      originPattern = `${u.protocol}//${u.host}/*`;
-      hostname = u.hostname;
+      originPattern = sitePattern(tab.url);
+      hostname = new URL(tab.url).hostname;
     } catch {
       return;
     }
@@ -608,6 +634,8 @@ export default defineBackground(() => {
       }
       // Persist registration for non-localhost so future loads auto-inject.
       if (!localhost) bg.enableSite(originPattern, null).catch(() => {});
+    } else if (import.meta.env.FIREFOX) {
+      await openPermissionWindow({ kind: 'site', originPattern, hostname, tabId: tab.id });
     } else {
       // Unsupported — seed a boot intent then inject. content/index.js reads the intent and
       // shows the permission modal instead of booting the toolbar.

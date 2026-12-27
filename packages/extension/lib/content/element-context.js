@@ -3,6 +3,7 @@
 // Operates on host page DOM. No UI.
 
 import VibeShadowDOMUtils from './shadow-dom-utils.js';
+import { pageDetail } from './page-event.js';
 import { vibeLocationPath } from './event-bus.js';
 import { normalizeSourcePath } from './source-path.js';
 
@@ -452,7 +453,7 @@ import { normalizeSourcePath } from './source-path.js';
         element.setAttribute(FIBER_PROBE_ATTR, marker);
         document.addEventListener('vibe-bridge:main-response', handler);
         document.dispatchEvent(new CustomEvent('vibe-bridge:main-request', {
-          detail: { id, method: 'readSource', args: { marker } }
+          detail: pageDetail({ id, method: 'readSource', args: { marker } })
         }));
       } catch {
         finish(null);
