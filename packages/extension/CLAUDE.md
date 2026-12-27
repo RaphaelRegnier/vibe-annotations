@@ -84,7 +84,7 @@ Claude Code users get the mod (`packages/claude-mod`) instead of watch mode: `cl
 1. Bump `version` in `package.json`.
 2. **Rewrite the release banner copy** in `floating-toolbar.js` (`injectUpdateBanner`) — it's hardcoded and shown to every user after the update.
 3. `pnpm --filter vibe-annotations-extension zip` → `.output/vibe-annotations-extension-<version>-chrome.zip`.
-4. Draft the GitHub release `v<version>` — the website's release notes page reads from GitHub Releases. (The banner's button points wherever its copy needs: in 2.2.0, the Claude Code docs page instead of the release tag.)
+4. Draft the GitHub release `v<version>` — the website's release notes page reads from GitHub Releases. (The banner's button opens it; point it elsewhere when the copy needs to.)
 
 ## Firefox
 
