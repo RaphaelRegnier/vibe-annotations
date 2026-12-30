@@ -2,17 +2,22 @@
 
 import { useEffect, useState } from 'react'
 
-const CHROME_STORE_URL =
-  'https://chromewebstore.google.com/detail/gkofobaeeepjopdpahbicefmljcmpeof?utm_source=item-share-cb'
+const CHROME = {
+  store: 'https://chromewebstore.google.com/detail/gkofobaeeepjopdpahbicefmljcmpeof?utm_source=item-share-cb',
+  reviews: 'https://chromewebstore.google.com/detail/gkofobaeeepjopdpahbicefmljcmpeof/reviews',
+}
 // No locale in the path: Mozilla redirects to the visitor's language.
-const FIREFOX_ADDONS_URL = 'https://addons.mozilla.org/firefox/addon/vibe-annotations/'
+const FIREFOX = {
+  store: 'https://addons.mozilla.org/firefox/addon/vibe-annotations/',
+  reviews: 'https://addons.mozilla.org/firefox/addon/vibe-annotations/reviews/',
+}
 
-// The store for the visitor's browser. The add-on is desktop only, so Firefox
-// for Android gets the Chrome link like everyone else.
-export function useStoreUrl() {
-  const [url, setUrl] = useState(CHROME_STORE_URL)
+// The links for the visitor's browser. The add-on is desktop only, so Firefox
+// for Android gets the Chrome links like everyone else.
+export function useStoreLinks() {
+  const [links, setLinks] = useState(CHROME)
   useEffect(() => {
-    if (/Firefox\//.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) setUrl(FIREFOX_ADDONS_URL)
+    if (/Firefox\//.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) setLinks(FIREFOX)
   }, [])
-  return url
+  return links
 }

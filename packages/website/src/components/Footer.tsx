@@ -4,12 +4,12 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Icon } from '@iconify/react'
 import Button from './Button'
-import { useStoreUrl } from '@/lib/store-url'
+import { useStoreLinks } from '@/lib/store-links'
 
 const GITHUB_URL = 'https://github.com/RaphaelRegnier/vibe-annotations'
 
 export default function Footer() {
-  const storeUrl = useStoreUrl()
+  const { store: storeUrl } = useStoreLinks()
   return (
     <footer className="bg-ink text-white">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-8 pt-[72px] pb-10">

@@ -4,12 +4,12 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Icon } from '@iconify/react'
 import Button from './Button'
-import { useStoreUrl } from '@/lib/store-url'
+import { useStoreLinks } from '@/lib/store-links'
 
 const GITHUB_URL = 'https://github.com/RaphaelRegnier/vibe-annotations'
 
 export default function Navbar({ variant = 'light' }: { variant?: 'light' | 'dark' }) {
-  const storeUrl = useStoreUrl()
+  const { store: storeUrl } = useStoreLinks()
   const dark = variant === 'dark'
   const linkClasses = dark
     ? 'text-[#C7C7F2] hover:text-white transition-colors whitespace-nowrap'

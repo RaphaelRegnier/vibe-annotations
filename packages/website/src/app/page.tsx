@@ -8,7 +8,7 @@ import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import Button from '@/components/Button'
 import content from '@/data/content.json'
-import { useStoreUrl } from '@/lib/store-url'
+import { useStoreLinks } from '@/lib/store-links'
 import s from './home.module.css'
 
 const GITHUB_URL = 'https://github.com/RaphaelRegnier/vibe-annotations'
@@ -575,7 +575,7 @@ function Overline({ children, className = '' }: { children: React.ReactNode; cla
 }
 
 export default function Home() {
-  const storeUrl = useStoreUrl()
+  const { store: storeUrl } = useStoreLinks()
   const [showDemo, setShowDemo] = useState(false)
   // Demo lightbox: close on Escape and lock body scroll while the video is open.
   useEffect(() => {
