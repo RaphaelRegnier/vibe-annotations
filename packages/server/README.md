@@ -174,4 +174,4 @@ npm run dev
 
 ## License
 
-MIT
+[PolyForm Shield 1.0.0](https://polyformproject.org/licenses/shield/1.0.0)

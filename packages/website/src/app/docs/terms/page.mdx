@@ -16,8 +16,9 @@ Vibe Annotations is licensed under the PolyForm Shield License. Subject to your 
 
 Vibe Annotations is a developer tool that:
 
-- Enables visual annotation of localhost development projects and local HTML files
-- Operates exclusively on local development environments (localhost, 127.0.0.1, 0.0.0.0, file://)
+- Enables visual annotation of websites, local development projects and local HTML files
+- Works by default on local development environments (localhost, 127.0.0.1, 0.0.0.0, *.local, *.test, *.localhost, file://)
+- Works on any other website, including production, once you enable it there, for example to create an annotation file to share
 - Integrates with AI coding agents via Model Context Protocol (MCP)
 - Stores annotation data locally on your machine
 
@@ -42,6 +43,7 @@ The browser extension requires minimal permissions:
 - `activeTab`: To annotate the current webpage
 - `storage`: To persist annotations locally
 - `scripting`: To inject annotation interface
+- Access to other websites: only requested when you enable the extension on them
 
 ## 5. Acceptable Use
 
@@ -55,7 +57,6 @@ You agree NOT to use Vibe Annotations for:
 
 - Unauthorized access to systems or data
 - Malicious purposes or security exploitation
-- Annotating production websites or third-party services
 - Any illegal or harmful activities
 
 ## 6. Disclaimer of Warranties
