@@ -103,7 +103,7 @@ export default function RootLayout({
               "url": "https://vibe-annotations.com",
               "applicationCategory": "DeveloperApplication",
               "operatingSystem": "Web Browser",
-              "browserRequirements": "Chrome, Edge, Brave, Opera, Vivaldi, Arc",
+              "browserRequirements": "Chrome, Firefox 147+, Edge, Brave, Opera, Vivaldi, Arc",
               "offers": {
                 "@type": "Offer",
                 "price": "0",

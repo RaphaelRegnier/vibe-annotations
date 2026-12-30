@@ -4,17 +4,18 @@
 
 ## 1. Acceptance of Terms
 
-By installing, accessing, or using Vibe Annotations (the "Software"), including the Chrome browser extension and the vibe-annotations-server npm package, you agree to be bound by these Terms and Conditions. If you do not agree to these terms, do not use the Software.
+By installing, accessing, or using Vibe Annotations (the "Software"), including the Chrome and Firefox browser extensions and the vibe-annotations-server npm package, you agree to be bound by these Terms and Conditions. If you do not agree to these terms, do not use the Software.
 
 ## 2. License Grant
 
-Vibe Annotations is licensed under the MIT License. Subject to your compliance with these terms, you are granted a non-exclusive, worldwide, royalty-free license to use, copy, modify, and distribute the Software in accordance with the MIT License terms.
+Vibe Annotations is licensed under the PolyForm Shield License. Subject to your compliance with these terms, you are granted a non-exclusive, worldwide, royalty-free license to use, copy, modify, and distribute the Software in accordance with the license terms.
 
 ## 3. Description of Service
 
 Vibe Annotations is a developer tool that:
-- Enables visual annotation of local development projects (.local, .test, .localhost, localhost) and local HTML files
-- Operates exclusively on local development environments (localhost, 127.0.0.1, 0.0.0.0, *.local, *.test, *.localhost, file://)
+- Enables visual annotation of websites, local development projects and local HTML files
+- Works by default on local development environments (localhost, 127.0.0.1, 0.0.0.0, *.local, *.test, *.localhost, file://)
+- Works on any other website, including production, once you enable it there, for example to create an annotation file to share
 - Integrates with AI coding agents via Model Context Protocol (MCP)
 - Stores annotation data locally on your machine
 
@@ -22,7 +23,7 @@ Vibe Annotations is a developer tool that:
 
 ### 4.1 Data Storage
 - All annotation data is stored locally on your machine in `~/.vibe-annotations/`
-- The Chrome extension uses Chrome Storage API for local data persistence
+- The browser extension uses the browser's extension storage for local data persistence
 - No data is transmitted to external servers or third parties
 
 ### 4.2 Network Communications
@@ -31,10 +32,11 @@ Vibe Annotations is a developer tool that:
 - No user data, annotations, or code is transmitted externally
 
 ### 4.3 Permissions
-The Chrome extension requires minimal permissions:
+The browser extension requires minimal permissions:
 - `activeTab`: To annotate the current webpage
 - `storage`: To persist annotations locally
 - `scripting`: To inject annotation interface
+- Access to other websites: only requested when you enable the extension on them
 
 ## 5. Acceptable Use
 
@@ -46,7 +48,6 @@ You agree to use Vibe Annotations only for:
 You agree NOT to use Vibe Annotations for:
 - Unauthorized access to systems or data
 - Malicious purposes or security exploitation
-- Annotating production websites or third-party services
 - Any illegal or harmful activities
 
 ## 6. Disclaimer of Warranties
@@ -80,7 +81,7 @@ You remain fully responsible for:
 ## 9. Updates and Modifications
 
 ### 9.1 Software Updates
-- Chrome extension updates are distributed via Chrome Web Store
+- Browser extension updates are distributed via the Chrome Web Store and Firefox Add-ons
 - Server package updates are distributed via NPM
 - Update notifications are provided but updates are optional
 - We reserve the right to modify or discontinue the Software
@@ -88,12 +89,12 @@ You remain fully responsible for:
 ### 9.2 Terms Updates
 We may update these Terms and Conditions. Continued use after changes constitutes acceptance of the new terms.
 
-## 10. Open Source Contributions
+## 10. Contributions
 
 By contributing to Vibe Annotations on GitHub, you:
 - Grant us a perpetual, worldwide, royalty-free license to use your contributions
 - Represent that you have the right to grant such license
-- Agree your contributions will be licensed under the MIT License
+- Agree your contributions will be licensed under the project license
 
 ## 11. Intellectual Property
 
@@ -125,5 +126,5 @@ By using Vibe Annotations, you acknowledge that you have read, understood, and a
 
 ---
 
-*Last Updated: August 11, 2025*
+*Last Updated: December 30, 2026*
 *Version: 1.0*

@@ -54,7 +54,9 @@ box, then **Plugins**, **Add marketplace** with `RaphaelRegnier/vibe-annotations
 then **Add plugin**. A plugin installed from a terminal also loads in the
 desktop app's local sessions.
 
-Then install the [browser extension](https://chromewebstore.google.com/detail/gkofobaeeepjopdpahbicefmljcmpeof),
+Then install the browser extension for
+[Chrome](https://chromewebstore.google.com/detail/gkofobaeeepjopdpahbicefmljcmpeof)
+or [Firefox](https://addons.mozilla.org/firefox/addon/vibe-annotations/),
 open your localhost app and annotate: the band appears within a few seconds.
 Needs Claude Code 2.1.287 or newer, and Node.js for the server.
 

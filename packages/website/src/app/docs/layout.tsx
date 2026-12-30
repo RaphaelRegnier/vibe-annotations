@@ -3,6 +3,7 @@ import Link from 'next/link'
 import fs from 'fs'
 import path from 'path'
 import Navbar from '@/components/Navbar'
+import ReviewLink from '@/components/ReviewLink'
 
 function getExtensionVersion(): string {
   try {
@@ -120,14 +121,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
             >
               v{getExtensionVersion()}
             </a>
-            <a
-              href="https://chromewebstore.google.com/detail/gkofobaeeepjopdpahbicefmljcmpeof/reviews"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block px-3 py-2 text-xs text-white/60 hover:text-white/80 bg-white/5 hover:bg-white/10 border border-white/10 rounded-md transition-colors leading-relaxed"
-            >
-              Enjoying Vibe Annotations? <span className="text-accent-pink font-medium">Leave a review</span>
-            </a>
+            <ReviewLink />
           </div>
           <details className="mt-6">
             <summary className="px-3 text-xs font-medium text-white/30 uppercase tracking-wider cursor-pointer hover:text-white/50 transition-colors list-none [&::-webkit-details-marker]:hidden">

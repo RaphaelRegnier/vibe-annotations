@@ -68,7 +68,7 @@ program
   .description('Interactive setup wizard: install server, configure MCP, link the extension')
   .option('--agent <name>', 'Configure specific agent (repeatable). One of: claude-code, cursor, windsurf, codex, openclaw, opencode, vscode', collectAgent, [])
   .option('--non-interactive', 'No prompts; use defaults. Auto-applied on CI or no TTY.')
-  .option('--skip-extension', 'Skip the Chrome extension prompt')
+  .option('--skip-extension', 'Skip the browser extension prompt')
   .option('--skip-server', 'Skip installing/starting the server')
   .option('--skip-claude-mod', 'Skip installing the Claude Code mod')
   .option('--project', 'Configure MCP at project scope instead of user scope')

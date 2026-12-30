@@ -8,10 +8,9 @@ import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import Button from '@/components/Button'
 import content from '@/data/content.json'
+import { useStoreLinks } from '@/lib/store-links'
 import s from './home.module.css'
 
-const CHROME_STORE_URL =
-  'https://chromewebstore.google.com/detail/gkofobaeeepjopdpahbicefmljcmpeof?utm_source=item-share-cb'
 const GITHUB_URL = 'https://github.com/RaphaelRegnier/vibe-annotations'
 
 const fadeInUp = {
@@ -576,6 +575,7 @@ function Overline({ children, className = '' }: { children: React.ReactNode; cla
 }
 
 export default function Home() {
+  const { store: storeUrl } = useStoreLinks()
   const [showDemo, setShowDemo] = useState(false)
   // Demo lightbox: close on Escape and lock body scroll while the video is open.
   useEffect(() => {
@@ -731,7 +731,7 @@ export default function Home() {
             {content.hero.description}
           </p>
           <div className="flex gap-3.5 justify-center flex-wrap mb-5">
-            <Button href={CHROME_STORE_URL} external size="lg" iconRight="heroicons:arrow-right">
+            <Button href={storeUrl} external size="lg" iconRight="heroicons:arrow-right">
               <span className="sm:hidden">Extension</span>
               <span className="hidden sm:inline">Download extension</span>
             </Button>
@@ -870,13 +870,13 @@ export default function Home() {
       <section className="sr-only" aria-hidden="true">
         <h2>Visual feedback for AI coding agents</h2>
         <p>
-          Vibe Annotations is a free, source-available Chrome extension and local MCP server that lets developers
+          Vibe Annotations is a free, source-available browser extension and local MCP server that lets developers
           annotate anything running on localhost — across pages — and have AI coding agents like Claude Code,
           Cursor, Windsurf and GitHub Copilot implement every fix in one batch. Annotations carry the exact DOM
           selection, the React component behind it, viewport info, an automatic zoned screenshot and your
           instruction. It adds design edits with in-place preview, component variant generation, and
           self-contained HTML export for sharing a review batch. Everything runs 100% locally: no cloud,
-          no tracking, no account. Works with Chrome, Edge, Brave and Arc on any local app — React, Vue,
+          no tracking, no account. Works with Chrome, Firefox, Edge, Brave and Arc on any local app — React, Vue,
           Rails or plain HTML files.
         </p>
       </section>
