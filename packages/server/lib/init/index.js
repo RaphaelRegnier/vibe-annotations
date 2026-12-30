@@ -3,7 +3,7 @@ import chalk from 'chalk';
 import { checkEnvironment } from './environment.js';
 import { installServer, latestPublishedVersion, restartServer, startServer } from './server.js';
 import { AGENTS, findAgent, detectAll, applyAgent, removeAgent } from './agents/index.js';
-import { runExtensionStep, CWS_URL } from './extension.js';
+import { runExtensionStep, extensionSummary } from './extension.js';
 import { canInstallClaudeMod, installClaudeMod, MOD_INSTALL_COMMAND } from './claude-mod.js';
 
 const MCP_URL = 'http://127.0.0.1:3846/mcp';
@@ -348,7 +348,7 @@ function renderEnvironment(env) {
 function foreignPortMessage() {
   return (
     `Port 3846 is in use by another process.\n` +
-    `  Vibe Annotations needs port 3846 (the Chrome extension expects it).\n` +
+    `  Vibe Annotations needs port 3846 (the browser extension expects it).\n` +
     `  Free the port and run this wizard again.\n\n` +
     `  To find what's using it:\n` +
     `    macOS/Linux:  lsof -i :3846\n` +
@@ -387,7 +387,7 @@ function renderSummary({ serverOutcome, agentResults, modResult, extensionResult
 
   p.note(
     'Next steps:\n' +
-    '  1. Open your localhost dev server in Chrome\n' +
+    '  1. Open your localhost dev server in your browser\n' +
     '  2. Click the Vibe Annotations icon in the toolbar\n' +
     '  3. Start annotating — your agent will pick up feedback via MCP' +
     (modResult?.status === 'installed'
@@ -411,16 +411,6 @@ function serverStatusLine(outcome) {
     case 'start-failed': return 'start failed';
     case 'skipped': return 'skipped (--skip-server)';
     default: return outcome.status;
-  }
-}
-
-function extensionSummary(result) {
-  switch (result.status) {
-    case 'confirmed': return 'confirmed installed';
-    case 'link-provided': return `link opened (${CWS_URL})`;
-    case 'link-only': return `install from ${CWS_URL}`;
-    case 'skipped': return `NOT installed — install from ${CWS_URL}`;
-    default: return result.status;
   }
 }
 
