@@ -1,13 +1,15 @@
+'use client'
+
 import Image from 'next/image'
 import Link from 'next/link'
 import { Icon } from '@iconify/react'
 import Button from './Button'
+import { useStoreUrl } from '@/lib/store-url'
 
-const CHROME_STORE_URL =
-  'https://chromewebstore.google.com/detail/gkofobaeeepjopdpahbicefmljcmpeof?utm_source=item-share-cb'
 const GITHUB_URL = 'https://github.com/RaphaelRegnier/vibe-annotations'
 
 export default function Footer() {
+  const storeUrl = useStoreUrl()
   return (
     <footer className="bg-ink text-white">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-8 pt-[72px] pb-10">
@@ -18,7 +20,7 @@ export default function Footer() {
             Ship the last 10% of your work
           </h2>
           <div className="flex gap-3.5 flex-wrap justify-center">
-            <Button href={CHROME_STORE_URL} external size="lg" iconRight="heroicons:arrow-right">
+            <Button href={storeUrl} external size="lg" iconRight="heroicons:arrow-right">
               Download extension
             </Button>
           </div>

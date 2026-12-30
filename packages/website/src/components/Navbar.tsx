@@ -1,13 +1,15 @@
+'use client'
+
 import Image from 'next/image'
 import Link from 'next/link'
 import { Icon } from '@iconify/react'
 import Button from './Button'
+import { useStoreUrl } from '@/lib/store-url'
 
-const CHROME_STORE_URL =
-  'https://chromewebstore.google.com/detail/gkofobaeeepjopdpahbicefmljcmpeof?utm_source=item-share-cb'
 const GITHUB_URL = 'https://github.com/RaphaelRegnier/vibe-annotations'
 
 export default function Navbar({ variant = 'light' }: { variant?: 'light' | 'dark' }) {
+  const storeUrl = useStoreUrl()
   const dark = variant === 'dark'
   const linkClasses = dark
     ? 'text-[#C7C7F2] hover:text-white transition-colors whitespace-nowrap'
@@ -52,11 +54,11 @@ export default function Navbar({ variant = 'light' }: { variant?: 'light' | 'dar
             </a>
             {dark ? (
               <span className="hidden md:block">
-                <Button href={CHROME_STORE_URL} external size="md">Download</Button>
+                <Button href={storeUrl} external size="md">Download</Button>
               </span>
             ) : (
               <a
-                href={CHROME_STORE_URL}
+                href={storeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hidden md:block bg-gradient-brand hover:bg-gradient-brand-hover text-white px-4 py-2 rounded-full text-[15px] font-medium transition-all"

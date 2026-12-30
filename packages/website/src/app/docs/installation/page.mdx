@@ -4,9 +4,8 @@ export const metadata = { title: 'Installation' }
 
 ## 1. Install the Browser Extension
 
-**From Chrome Web Store (recommended):**
-
-Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/gkofobaeeepjopdpahbicefmljcmpeof). Works on Chrome, Edge, Brave, Arc, Opera, and Vivaldi.
+- **Chrome:** install from the [Chrome Web Store](https://chromewebstore.google.com/detail/gkofobaeeepjopdpahbicefmljcmpeof). Also works on Edge, Brave, Arc, Opera, and Vivaldi.
+- **Firefox:** install from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/vibe-annotations/). Needs Firefox 147 or later, on desktop.
 
 **For development:**
 
@@ -54,7 +53,7 @@ vibe-annotations-server start
 Then [connect your AI coding agent](/docs/mcp-setup) manually.
 
 The server runs on port 3846 and provides:
-- HTTP API for the Chrome extension (auto-sync)
+- HTTP API for the browser extension (auto-sync)
 - MCP endpoint for AI coding agents (`/mcp`)
 - Health checks (`/health`)
 
@@ -71,10 +70,10 @@ Open any localhost page, click **Annotate** in the toolbar, and click any elemen
 
 To annotate local HTML files (`file://` URLs):
 
-1. Go to `chrome://extensions/`
-2. Find "Vibe Annotations" and click "Details"
-3. Enable "Allow access to file URLs"
-4. Refresh your local HTML file
+- **Chrome:** go to `chrome://extensions/`, open the details of "Vibe Annotations" and enable "Allow access to file URLs"
+- **Firefox:** go to `about:addons`, open "Vibe Annotations", then its Permissions tab, and enable "Access local files on your computer"
+
+Then refresh your local HTML file.
 
 This is only needed for local files. Localhost dev servers work without this step.
 
@@ -101,5 +100,5 @@ npm uninstall -g vibe-annotations-server
 # Remove data files
 rm -rf ~/.vibe-annotations
 
-# Remove the browser extension from chrome://extensions/
+# Remove the browser extension from chrome://extensions/ or about:addons
 ```

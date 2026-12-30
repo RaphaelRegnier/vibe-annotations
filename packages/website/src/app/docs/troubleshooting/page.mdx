@@ -50,17 +50,13 @@ The extension auto-activates on localhost URLs (`localhost`, `127.0.0.1`, `0.0.0
 
 Expected behavior for `file://` URLs. The extension automatically routes API calls through the background script. Check for the "Local file mode" indicator.
 
-If the extension doesn't load on local files:
-1. Go to `chrome://extensions/`
-2. Find "Vibe Annotations", click "Details"
-3. Enable "Allow access to file URLs"
-4. Refresh the page
+If the extension doesn't load on local files, allow it to read them, then refresh the page. See Local File Support in [Installation](/docs/installation).
 
 ## Annotations not syncing
 
 - Check server status: `vibe-annotations-server status`
 - The extension syncs every 10 seconds when the server is online
-- Look for sync errors in the background service worker console (`chrome://extensions/` → Vibe Annotations → "Inspect views: service worker")
+- Look for sync errors in the background service worker console (Chrome: `chrome://extensions/` → Vibe Annotations → "Inspect views: service worker". Firefox: `about:debugging#/runtime/this-firefox` → Vibe Annotations → "Inspect")
 
 ## Claude Code mod
 

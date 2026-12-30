@@ -74,11 +74,11 @@
     "items": [
       {
         "question": "What browsers are compatible?",
-        "answer": "Vibe Annotations works with all Chromium-based browsers including Google Chrome, Microsoft Edge, Brave, Opera, Vivaldi, and Arc. Since it's built as a Chromium extension, it's compatible with any browser that supports the Chrome Web Store extensions."
+        "answer": "Vibe Annotations works with Google Chrome and every browser that supports Chrome Web Store extensions, including Microsoft Edge, Brave, Opera, Vivaldi, and Arc. It also works with Firefox 147 or later on desktop, from Firefox Add-ons."
       },
       {
         "question": "What are the installation steps?",
-        "answer": "1. Install the Vibe Annotations browser extension from the Chrome Web Store. 2. Download and run the MCP server locally. 3. Add the MCP configuration to your AI coding agent (Claude Code, Cursor, etc.). 4. Start annotating! The whole process takes less than 2 minutes."
+        "answer": "1. Install the Vibe Annotations browser extension from the Chrome Web Store or Firefox Add-ons. 2. Download and run the MCP server locally. 3. Add the MCP configuration to your AI coding agent (Claude Code, Cursor, etc.). 4. Start annotating! The whole process takes less than 2 minutes."
       },
       {
         "question": "How much does it cost?",
